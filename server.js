@@ -72,7 +72,7 @@ function seedInitialData() {
       upiId: 'nikhil@upi',
       qrImageUrl: '',
       autoApprove: false,
-      adminPin: '1234',
+      adminPin: 'Nikhil@2005',
     });
   }
 
@@ -217,7 +217,7 @@ function saveDataUrl(dataUrl, targetDir, prefix, allowedExts) {
 
 function checkAdminPin(req, config) {
   const pin = req.headers['x-admin-pin'];
-  return String(pin || '') === String(config.adminPin || '1234');
+  return String(pin || '') === String(config.adminPin || 'Nikhil@2005');
 }
 
 function sanitizeProductForPublic(product) {
