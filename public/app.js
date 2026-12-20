@@ -73,12 +73,17 @@ function openProductPage(productId) {
   el('productPagesBadge').textContent = product.pagesCount || 'Digital PDF';
   el('productDescription').textContent = product.description || product.shortSummary || '';
 
+  const isFree = Boolean(product.isFree) || Number(product.price) <= 0;
   const hasDiscount = Number(product.originalPrice) > Number(product.price);
+  const priceLabel = isFree ? 'FREE' : `${cur}${product.price}`;
   el('subOriginal').textContent = hasDiscount ? `${cur}${product.originalPrice}` : '';
-  el('subPrice').textContent = `${cur}${product.price}`;
-  el('totalPrice').textContent = `${cur}${product.price}`;
+  el('subPrice').textContent = priceLabel;
+  el('totalPrice').textContent = priceLabel;
   el('amountOriginal').textContent = hasDiscount ? `${cur}${product.originalPrice}` : '';
-  el('amountFinal').textContent = `${cur}${product.price}`;
+  el('amountFinal').textContent = priceLabel;
+  el('getItNowBtn').innerHTML = isFree
+    ? '<span>Download Free PDF</span><span>⬇</span>'
+    : '<span>Get it now</span><span>→</span>';
   el('checkoutError').classList.add('hidden');
 
   // Render FAQs
@@ -107,6 +112,7 @@ function renderCatalog() {
   grid.innerHTML = '';
   storeData.products.forEach((product) => {
     const cur = product.currency || '₹';
+    const isFree = Boolean(product.isFree) || Number(product.price) <= 0;
     const hasDiscount = Number(product.originalPrice) > Number(product.price);
     const card = document.createElement('div');
     card.className = 'catalog-card';
@@ -119,9 +125,9 @@ function renderCatalog() {
       <div class="catalog-footer">
         <div class="price-inline">
           ${hasDiscount ? `<span class="price-strike">${cur}${product.originalPrice}</span>` : ''}
-          <span class="price-now">${cur}${product.price}</span>
+          <span class="price-now" style="${isFree ? 'color:#065f46;' : ''}">${isFree ? 'FREE' : `${cur}${product.price}`}</span>
         </div>
-        <button type="button" class="open-btn">Open Page →</button>
+        <button type="button" class="open-btn">${isFree ? 'Download Free →' : 'Open Page →'}</button>
       </div>
     `;
     card.addEventListener('click', () => openProductPage(product.id));
@@ -156,7 +162,7 @@ function renderQrCode() {
   `;
 }
 
-function openPaymentModal() {
+async function openPaymentModal() {
   const name = el('buyerName').value.trim();
   const email = el('buyerEmail').value.trim();
   const errEl = el('checkoutError');
@@ -175,6 +181,47 @@ function openPaymentModal() {
   }
   errEl.classList.add('hidden');
 
+  const isFree = Boolean(activeProduct.isFree) || Number(activeProduct.price) <= 0;
+  if (isFree) {
+    const btn = el('getItNowBtn');
+    btn.disabled = true;
+    btn.style.opacity = '0.7';
+    try {
+      const res = await fetch('/api/orders', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          productId: activeProduct.id,
+          name,
+          email,
+        }),
+      });
+      const data = await res.json();
+      if (!res.ok) throw new Error(data.error || 'Could not start free download');
+
+      lastOrderId = data.order.id;
+      el('paymentModalTitle').textContent = 'Your Free PDF is Ready';
+      renderOrderStatusView(data.order, data.downloadUrl);
+      el('paymentModal').classList.remove('hidden');
+      if (data.downloadUrl) {
+        const a = document.createElement('a');
+        a.href = data.downloadUrl;
+        a.download = '';
+        document.body.appendChild(a);
+        a.click();
+        a.remove();
+      }
+    } catch (err) {
+      errEl.textContent = err.message;
+      errEl.classList.remove('hidden');
+    } finally {
+      btn.disabled = false;
+      btn.style.opacity = '1';
+    }
+    return;
+  }
+
+  el('paymentModalTitle').textContent = 'Scan QR & Submit Payment';
   const cur = activeProduct.currency || '₹';
   el('modalPayAmount').textContent = `${cur}${activeProduct.price}`;
   el('modalProductName').textContent = `Pay for ${activeProduct.title}`;

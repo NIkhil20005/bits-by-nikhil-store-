@@ -267,16 +267,13 @@ const server = http.createServer(async (req, res) => {
       });
     }
 
-    // Public API: Submit Order + Payment Screenshot
+    // Public API: Submit Order + Payment Screenshot (or instant Free PDF)
     if (req.method === 'POST' && pathname === '/api/orders') {
       const body = await parseJsonBody(req);
       const { productId, name, email, phone, utr, screenshotDataUrl } = body;
 
       if (!productId || !name || !email) {
         return sendJson(res, 400, { error: 'Product, full name, and email are required.' });
-      }
-      if (!screenshotDataUrl) {
-        return sendJson(res, 400, { error: 'Please upload your payment screenshot.' });
       }
 
       const products = readJson(PRODUCTS_FILE, []);
@@ -285,29 +282,39 @@ const server = http.createServer(async (req, res) => {
         return sendJson(res, 404, { error: 'Selected product was not found.' });
       }
 
-      const screenshotFile = saveDataUrl(
-        screenshotDataUrl,
-        SCREENSHOTS_DIR,
-        'pay',
-        ['.png', '.jpg', '.webp']
-      );
+      const isFreeProduct = Boolean(product.isFree) || Number(product.price) <= 0;
+      if (!isFreeProduct && !screenshotDataUrl) {
+        return sendJson(res, 400, { error: 'Please upload your payment screenshot.' });
+      }
+
+      let screenshotUrl = '';
+      if (!isFreeProduct && screenshotDataUrl) {
+        const screenshotFile = saveDataUrl(
+          screenshotDataUrl,
+          SCREENSHOTS_DIR,
+          'pay',
+          ['.png', '.jpg', '.webp']
+        );
+        screenshotUrl = `/uploads/screenshots/${screenshotFile}`;
+      }
 
       const config = readJson(CONFIG_FILE, {});
       const orders = readJson(ORDERS_FILE, []);
       const orderId = 'ORD-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-      const status = config.autoApprove ? 'approved' : 'pending';
+      const status = isFreeProduct || config.autoApprove ? 'approved' : 'pending';
 
       const newOrder = {
         id: orderId,
         productId: product.id,
         productTitle: product.title,
-        amount: product.price,
+        amount: isFreeProduct ? 0 : product.price,
         currency: product.currency || '₹',
+        isFree: isFreeProduct,
         name: String(name).trim(),
         email: String(email).trim(),
         phone: String(phone || '').trim(),
         utr: String(utr || '').trim(),
-        screenshotUrl: `/uploads/screenshots/${screenshotFile}`,
+        screenshotUrl,
         status,
         createdAt: new Date().toISOString(),
       };
@@ -432,13 +439,17 @@ const server = http.createServer(async (req, res) => {
         coverImageUrl = `/uploads/covers/${coverFile}`;
       }
 
+      const isFree = body.isFree !== undefined ? Boolean(body.isFree) : Number(body.price ?? existing.price ?? 19) <= 0;
+      const nextPrice = isFree ? 0 : Number(body.price ?? existing.price ?? 19);
+
       const nextProduct = {
         id: productId,
         title: String(body.title || existing.title || 'Digital PDF').trim(),
         shortSummary: String(body.shortSummary || existing.shortSummary || '').trim(),
         description: String(body.description || existing.description || '').trim(),
+        isFree,
         originalPrice: Number(body.originalPrice ?? existing.originalPrice ?? 99),
-        price: Number(body.price ?? existing.price ?? 19),
+        price: nextPrice,
         currency: String(body.currency || existing.currency || '₹'),
         coverImageUrl,
         coverHeight: Math.min(500, Math.max(140, Number(body.coverHeight ?? existing.coverHeight ?? 260))),

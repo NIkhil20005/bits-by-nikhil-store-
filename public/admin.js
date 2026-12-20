@@ -87,15 +87,19 @@ function renderOrders(orders) {
           : o.status === 'rejected'
           ? 'status-rejected'
           : 'status-pending';
-      return `
-        <div class="order-card">
-          <img
+      const thumbHtml = o.screenshotUrl
+        ? `<img
             src="${escapeHtml(o.screenshotUrl)}"
             alt="Payment screenshot"
             class="order-shot"
             onclick="openShot('${escapeHtml(o.screenshotUrl)}')"
             title="Click to zoom screenshot"
-          />
+          />`
+        : `<div class="order-shot" style="display:grid;place-items:center;background:#ecfdf5;color:#065f46;font-weight:700;font-size:13px;cursor:default;">FREE PDF</div>`;
+
+      return `
+        <div class="order-card">
+          ${thumbHtml}
           <div>
             <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
               <strong>${escapeHtml(o.id)}</strong>
@@ -103,7 +107,7 @@ function renderOrders(orders) {
               <span style="font-size:12px;color:#6b7280;">${new Date(o.createdAt).toLocaleString()}</span>
             </div>
             <div style="font-size:13.5px;font-weight:600;color:#111827;">
-              ${escapeHtml(o.productTitle)} — ${escapeHtml(o.currency)}${o.amount}
+              ${escapeHtml(o.productTitle)} — ${o.isFree || Number(o.amount) <= 0 ? 'FREE' : `${escapeHtml(o.currency)}${o.amount}`}
             </div>
             <div style="font-size:12.5px;color:#4b5563;margin-top:3px;">
               ${o.name ? `Name: <strong>${escapeHtml(o.name)}</strong> | ` : ''}Email: <strong>${escapeHtml(o.email)}</strong>
@@ -138,7 +142,11 @@ function renderProducts(products) {
         <div>
           <strong style="font-size:14.5px;">${escapeHtml(p.title)}</strong>
           <div style="font-size:12.5px;color:#4b5563;">
-            Price: ${escapeHtml(p.currency || '₹')}${p.price} (MRP ${escapeHtml(p.currency || '₹')}${p.originalPrice}) • PDF: ${escapeHtml(p.pdfFileName)}
+            ${
+              p.isFree || Number(p.price) <= 0
+                ? 'Price: <strong style="color:#065f46;">FREE (Instant Download)</strong>'
+                : `Price: ${escapeHtml(p.currency || '₹')}${p.price} (MRP ${escapeHtml(p.currency || '₹')}${p.originalPrice})`
+            } • PDF: ${escapeHtml(p.pdfFileName)}
           </div>
         </div>
         <div style="display:flex;gap:8px;">
@@ -186,6 +194,19 @@ function updateCoverPreview() {
   box.innerHTML = `<img src="${escapeHtml(currentCoverPreviewUrl)}" alt="Cover preview" style="width:100%;height:100%;object-fit:${fit};object-position:${pos};" />`;
 }
 
+function syncPricingTypeUi() {
+  const isFree = el('prodPricingType')?.value === 'free';
+  const priceInput = el('prodPrice');
+  if (!priceInput) return;
+  if (isFree) {
+    priceInput.value = 0;
+    priceInput.disabled = true;
+  } else {
+    priceInput.disabled = false;
+    if (Number(priceInput.value) <= 0) priceInput.value = 19;
+  }
+}
+
 window.editProduct = (id) => {
   const p = adminProducts.find((item) => item.id === id);
   if (!p) return;
@@ -195,6 +216,10 @@ window.editProduct = (id) => {
   el('prodDesc').value = p.description || '';
   el('prodOriginalPrice').value = p.originalPrice ?? 99;
   el('prodPrice').value = p.price ?? 19;
+  if (el('prodPricingType')) {
+    el('prodPricingType').value = p.isFree || Number(p.price) <= 0 ? 'free' : 'paid';
+    syncPricingTypeUi();
+  }
   el('prodPages').value = p.pagesCount || '';
   if (el('prodCoverHeight')) el('prodCoverHeight').value = p.coverHeight || 260;
   if (el('prodCoverFit')) el('prodCoverFit').value = p.coverFit || 'cover';
@@ -305,8 +330,9 @@ el('saveProductBtn').addEventListener('click', async () => {
         title,
         shortSummary: el('prodSummary').value.trim(),
         description: el('prodDesc').value.trim(),
+        isFree: el('prodPricingType')?.value === 'free',
         originalPrice: Number(el('prodOriginalPrice').value || 0),
-        price: Number(el('prodPrice').value || 0),
+        price: el('prodPricingType')?.value === 'free' ? 0 : Number(el('prodPrice').value || 0),
         pagesCount: el('prodPages').value.trim() || 'Digital PDF',
         coverHeight: Number(el('prodCoverHeight')?.value || 260),
         coverFit: el('prodCoverFit')?.value || 'cover',
@@ -322,6 +348,10 @@ el('saveProductBtn').addEventListener('click', async () => {
     el('prodDesc').value = '';
     el('prodPdfFile').value = '';
     el('prodCoverFile').value = '';
+    if (el('prodPricingType')) {
+      el('prodPricingType').value = 'paid';
+      syncPricingTypeUi();
+    }
     currentCoverPreviewUrl = '';
     if (el('prodCoverHeight')) el('prodCoverHeight').value = 260;
     if (el('prodCoverFit')) el('prodCoverFit').value = 'cover';
@@ -345,6 +375,8 @@ el('prodCoverHeight')?.addEventListener('input', updateCoverPreview);
 el('prodCoverFit')?.addEventListener('change', updateCoverPreview);
 el('prodCoverPosition')?.addEventListener('change', updateCoverPreview);
 
+el('prodPricingType')?.addEventListener('change', syncPricingTypeUi);
+
 el('resetProductFormBtn').addEventListener('click', () => {
   el('prodId').value = '';
   el('prodTitle').value = '';
@@ -352,6 +384,10 @@ el('resetProductFormBtn').addEventListener('click', () => {
   el('prodDesc').value = '';
   el('prodOriginalPrice').value = 99;
   el('prodPrice').value = 19;
+  if (el('prodPricingType')) {
+    el('prodPricingType').value = 'paid';
+    syncPricingTypeUi();
+  }
   el('prodPages').value = '';
   el('prodPdfFile').value = '';
   el('prodCoverFile').value = '';
