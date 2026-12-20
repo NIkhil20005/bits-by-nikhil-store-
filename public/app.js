@@ -226,7 +226,6 @@ async function submitPaymentProof() {
   errEl.classList.add('hidden');
 
   try {
-    const rawPhone = el('buyerPhone').value.trim();
     const res = await fetch('/api/orders', {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
@@ -234,7 +233,6 @@ async function submitPaymentProof() {
         productId: activeProduct.id,
         name: el('buyerName').value.trim(),
         email: el('buyerEmail').value.trim(),
-        phone: rawPhone ? `${el('countryCode').value} ${rawPhone}` : '',
         utr: el('utrInput').value.trim(),
         screenshotDataUrl,
       }),
