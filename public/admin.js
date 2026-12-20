@@ -105,8 +105,9 @@ function renderOrders(orders) {
               ${escapeHtml(o.productTitle)} — ${escapeHtml(o.currency)}${o.amount}
             </div>
             <div style="font-size:12.5px;color:#4b5563;margin-top:3px;">
-              Email: <strong>${escapeHtml(o.email)}</strong> | Phone: <strong>${escapeHtml(o.phone)}</strong>
-              ${o.utr ? `| UTR: <strong>${escapeHtml(o.utr)}</strong>` : ''}
+              ${o.name ? `Name: <strong>${escapeHtml(o.name)}</strong> | ` : ''}Email: <strong>${escapeHtml(o.email)}</strong>
+              ${o.phone ? ` | Phone: <strong>${escapeHtml(o.phone)}</strong>` : ''}
+              ${o.utr ? ` | UTR: <strong>${escapeHtml(o.utr)}</strong>` : ''}
             </div>
           </div>
           <div style="display:flex;gap:8px;flex-wrap:wrap;">

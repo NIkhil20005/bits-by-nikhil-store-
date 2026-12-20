@@ -56,7 +56,18 @@
             <p class="checkout-note">Access to this purchase will be sent to this email</p>
 
             <div class="field-group">
-              <label class="field-label" for="buyerEmail">Email Address</label>
+              <label class="field-label" for="buyerName">Full Name *</label>
+              <input
+                type="text"
+                id="buyerName"
+                class="input-box"
+                placeholder="Your full name"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="buyerEmail">Email Address *</label>
               <input
                 type="email"
                 id="buyerEmail"
@@ -67,7 +78,7 @@
             </div>
 
             <div class="field-group">
-              <label class="field-label" for="buyerPhone">Phone number *</label>
+              <label class="field-label" for="buyerPhone">Phone number (Optional)</label>
               <div class="phone-row">
                 <select id="countryCode" class="country-select" aria-label="Country code">
                   <option value="+91">+91</option>
@@ -79,7 +90,6 @@
                   id="buyerPhone"
                   class="phone-input"
                   placeholder="9876543210"
-                  required
                 />
               </div>
             </div>

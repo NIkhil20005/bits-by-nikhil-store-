@@ -267,10 +267,10 @@ const server = http.createServer(async (req, res) => {
     // Public API: Submit Order + Payment Screenshot
     if (req.method === 'POST' && pathname === '/api/orders') {
       const body = await parseJsonBody(req);
-      const { productId, email, phone, utr, screenshotDataUrl } = body;
+      const { productId, name, email, phone, utr, screenshotDataUrl } = body;
 
-      if (!productId || !email || !phone) {
-        return sendJson(res, 400, { error: 'Product, email, and phone number are required.' });
+      if (!productId || !name || !email) {
+        return sendJson(res, 400, { error: 'Product, full name, and email are required.' });
       }
       if (!screenshotDataUrl) {
         return sendJson(res, 400, { error: 'Please upload your payment screenshot.' });
@@ -300,8 +300,9 @@ const server = http.createServer(async (req, res) => {
         productTitle: product.title,
         amount: product.price,
         currency: product.currency || '₹',
+        name: String(name).trim(),
         email: String(email).trim(),
-        phone: String(phone).trim(),
+        phone: String(phone || '').trim(),
         utr: String(utr || '').trim(),
         screenshotUrl: `/uploads/screenshots/${screenshotFile}`,
         status,
