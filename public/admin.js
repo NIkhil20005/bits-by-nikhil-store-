@@ -172,10 +172,11 @@ window.setOrderStatus = async (orderId, status) => {
 
 function updateCoverPreview() {
   const box = el('coverPreviewBox');
-  const h = Number(el('prodCoverHeight').value || 260);
-  const fit = el('prodCoverFit').value || 'cover';
-  const pos = el('prodCoverPosition').value || 'center';
-  el('coverHeightVal').textContent = h;
+  if (!box) return;
+  const h = Number(el('prodCoverHeight')?.value || 260);
+  const fit = el('prodCoverFit')?.value || 'cover';
+  const pos = el('prodCoverPosition')?.value || 'center';
+  if (el('coverHeightVal')) el('coverHeightVal').textContent = h;
   box.style.height = `${h}px`;
 
   if (!currentCoverPreviewUrl) {
@@ -195,9 +196,9 @@ window.editProduct = (id) => {
   el('prodOriginalPrice').value = p.originalPrice ?? 99;
   el('prodPrice').value = p.price ?? 19;
   el('prodPages').value = p.pagesCount || '';
-  el('prodCoverHeight').value = p.coverHeight || 260;
-  el('prodCoverFit').value = p.coverFit || 'cover';
-  el('prodCoverPosition').value = p.coverPosition || 'center';
+  if (el('prodCoverHeight')) el('prodCoverHeight').value = p.coverHeight || 260;
+  if (el('prodCoverFit')) el('prodCoverFit').value = p.coverFit || 'cover';
+  if (el('prodCoverPosition')) el('prodCoverPosition').value = p.coverPosition || 'center';
   currentCoverPreviewUrl = p.coverImageUrl || '';
   updateCoverPreview();
   el('prodTitle').focus();
@@ -307,9 +308,9 @@ el('saveProductBtn').addEventListener('click', async () => {
         originalPrice: Number(el('prodOriginalPrice').value || 0),
         price: Number(el('prodPrice').value || 0),
         pagesCount: el('prodPages').value.trim() || 'Digital PDF',
-        coverHeight: Number(el('prodCoverHeight').value || 260),
-        coverFit: el('prodCoverFit').value || 'cover',
-        coverPosition: el('prodCoverPosition').value || 'center',
+        coverHeight: Number(el('prodCoverHeight')?.value || 260),
+        coverFit: el('prodCoverFit')?.value || 'cover',
+        coverPosition: el('prodCoverPosition')?.value || 'center',
         pdfDataUrl,
         coverDataUrl,
       }),
@@ -322,9 +323,9 @@ el('saveProductBtn').addEventListener('click', async () => {
     el('prodPdfFile').value = '';
     el('prodCoverFile').value = '';
     currentCoverPreviewUrl = '';
-    el('prodCoverHeight').value = 260;
-    el('prodCoverFit').value = 'cover';
-    el('prodCoverPosition').value = 'center';
+    if (el('prodCoverHeight')) el('prodCoverHeight').value = 260;
+    if (el('prodCoverFit')) el('prodCoverFit').value = 'cover';
+    if (el('prodCoverPosition')) el('prodCoverPosition').value = 'center';
     updateCoverPreview();
     showToast('PDF product saved!');
     await loadDashboard();
@@ -333,16 +334,16 @@ el('saveProductBtn').addEventListener('click', async () => {
   }
 });
 
-el('prodCoverFile').addEventListener('change', async (e) => {
+el('prodCoverFile')?.addEventListener('change', async (e) => {
   const file = e.target.files[0];
   if (!file) return;
   currentCoverPreviewUrl = await readFileAsDataUrl(file);
   updateCoverPreview();
 });
 
-el('prodCoverHeight').addEventListener('input', updateCoverPreview);
-el('prodCoverFit').addEventListener('change', updateCoverPreview);
-el('prodCoverPosition').addEventListener('change', updateCoverPreview);
+el('prodCoverHeight')?.addEventListener('input', updateCoverPreview);
+el('prodCoverFit')?.addEventListener('change', updateCoverPreview);
+el('prodCoverPosition')?.addEventListener('change', updateCoverPreview);
 
 el('resetProductFormBtn').addEventListener('click', () => {
   el('prodId').value = '';
@@ -355,9 +356,9 @@ el('resetProductFormBtn').addEventListener('click', () => {
   el('prodPdfFile').value = '';
   el('prodCoverFile').value = '';
   currentCoverPreviewUrl = '';
-  el('prodCoverHeight').value = 260;
-  el('prodCoverFit').value = 'cover';
-  el('prodCoverPosition').value = 'center';
+  if (el('prodCoverHeight')) el('prodCoverHeight').value = 260;
+  if (el('prodCoverFit')) el('prodCoverFit').value = 'cover';
+  if (el('prodCoverPosition')) el('prodCoverPosition').value = 'center';
   updateCoverPreview();
 });
 

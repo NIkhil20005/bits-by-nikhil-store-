@@ -238,6 +238,9 @@ function serveStaticFile(res, filePath, downloadName = null) {
   const headers = {
     'Content-Type': MIME_TYPES[ext] || 'application/octet-stream',
   };
+  if (['.html', '.js', '.css'].includes(ext)) {
+    headers['Cache-Control'] = 'no-cache, no-store, must-revalidate';
+  }
   if (downloadName) {
     headers['Content-Disposition'] = `attachment; filename="${downloadName}"`;
   }
