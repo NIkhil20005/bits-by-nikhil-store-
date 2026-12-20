@@ -2,6 +2,7 @@ let adminPin = sessionStorage.getItem('adminPin') || '';
 let qrDataUrl = '';
 let clearQrFlag = false;
 let adminProducts = [];
+let currentCoverPreviewUrl = '';
 
 const el = (id) => document.getElementById(id);
 
@@ -169,6 +170,21 @@ window.setOrderStatus = async (orderId, status) => {
   }
 };
 
+function updateCoverPreview() {
+  const box = el('coverPreviewBox');
+  const h = Number(el('prodCoverHeight').value || 260);
+  const fit = el('prodCoverFit').value || 'cover';
+  const pos = el('prodCoverPosition').value || 'center';
+  el('coverHeightVal').textContent = h;
+  box.style.height = `${h}px`;
+
+  if (!currentCoverPreviewUrl) {
+    box.innerHTML = '<span style="font-size:12.5px;color:#9ca3af;">Upload or edit a product to preview cover image</span>';
+    return;
+  }
+  box.innerHTML = `<img src="${escapeHtml(currentCoverPreviewUrl)}" alt="Cover preview" style="width:100%;height:100%;object-fit:${fit};object-position:${pos};" />`;
+}
+
 window.editProduct = (id) => {
   const p = adminProducts.find((item) => item.id === id);
   if (!p) return;
@@ -179,6 +195,11 @@ window.editProduct = (id) => {
   el('prodOriginalPrice').value = p.originalPrice ?? 99;
   el('prodPrice').value = p.price ?? 19;
   el('prodPages').value = p.pagesCount || '';
+  el('prodCoverHeight').value = p.coverHeight || 260;
+  el('prodCoverFit').value = p.coverFit || 'cover';
+  el('prodCoverPosition').value = p.coverPosition || 'center';
+  currentCoverPreviewUrl = p.coverImageUrl || '';
+  updateCoverPreview();
   el('prodTitle').focus();
   showToast('Loaded product into form');
 };
@@ -286,6 +307,9 @@ el('saveProductBtn').addEventListener('click', async () => {
         originalPrice: Number(el('prodOriginalPrice').value || 0),
         price: Number(el('prodPrice').value || 0),
         pagesCount: el('prodPages').value.trim() || 'Digital PDF',
+        coverHeight: Number(el('prodCoverHeight').value || 260),
+        coverFit: el('prodCoverFit').value || 'cover',
+        coverPosition: el('prodCoverPosition').value || 'center',
         pdfDataUrl,
         coverDataUrl,
       }),
@@ -297,12 +321,28 @@ el('saveProductBtn').addEventListener('click', async () => {
     el('prodDesc').value = '';
     el('prodPdfFile').value = '';
     el('prodCoverFile').value = '';
+    currentCoverPreviewUrl = '';
+    el('prodCoverHeight').value = 260;
+    el('prodCoverFit').value = 'cover';
+    el('prodCoverPosition').value = 'center';
+    updateCoverPreview();
     showToast('PDF product saved!');
     await loadDashboard();
   } catch (err) {
     showToast(err.message);
   }
 });
+
+el('prodCoverFile').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  currentCoverPreviewUrl = await readFileAsDataUrl(file);
+  updateCoverPreview();
+});
+
+el('prodCoverHeight').addEventListener('input', updateCoverPreview);
+el('prodCoverFit').addEventListener('change', updateCoverPreview);
+el('prodCoverPosition').addEventListener('change', updateCoverPreview);
 
 el('resetProductFormBtn').addEventListener('click', () => {
   el('prodId').value = '';
@@ -314,6 +354,11 @@ el('resetProductFormBtn').addEventListener('click', () => {
   el('prodPages').value = '';
   el('prodPdfFile').value = '';
   el('prodCoverFile').value = '';
+  currentCoverPreviewUrl = '';
+  el('prodCoverHeight').value = 260;
+  el('prodCoverFit').value = 'cover';
+  el('prodCoverPosition').value = 'center';
+  updateCoverPreview();
 });
 
 if (adminPin) {

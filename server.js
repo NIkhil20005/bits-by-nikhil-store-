@@ -438,6 +438,11 @@ const server = http.createServer(async (req, res) => {
         price: Number(body.price ?? existing.price ?? 19),
         currency: String(body.currency || existing.currency || '₹'),
         coverImageUrl,
+        coverHeight: Math.min(500, Math.max(140, Number(body.coverHeight ?? existing.coverHeight ?? 260))),
+        coverFit: ['cover', 'contain', 'fill'].includes(body.coverFit) ? body.coverFit : existing.coverFit || 'cover',
+        coverPosition: ['center', 'top', 'bottom'].includes(body.coverPosition)
+          ? body.coverPosition
+          : existing.coverPosition || 'center',
         coverBadge: String(body.coverBadge || existing.coverBadge || 'PDF DOWNLOAD').trim(),
         coverBrandText: String(body.coverBrandText || existing.coverBrandText || body.title || 'Digital PDF').trim(),
         pdfFileName,

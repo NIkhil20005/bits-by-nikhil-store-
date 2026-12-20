@@ -31,7 +31,9 @@ function escapeHtml(str) {
 
 function renderCoverContent(product) {
   if (product.coverImageUrl) {
-    return `<img src="${escapeHtml(product.coverImageUrl)}" alt="${escapeHtml(product.title)}" />`;
+    const fit = escapeHtml(product.coverFit || 'cover');
+    const pos = escapeHtml(product.coverPosition || 'center');
+    return `<img src="${escapeHtml(product.coverImageUrl)}" alt="${escapeHtml(product.title)}" style="width:100%;height:100%;object-fit:${fit};object-position:${pos};" />`;
   }
   const brand = escapeHtml(product.coverBrandText || product.title);
   const badge = escapeHtml(product.coverBadge || 'PDF');
@@ -64,7 +66,9 @@ function openProductPage(productId) {
   window.history.replaceState({}, '', url.toString());
 
   const cur = product.currency || '₹';
-  el('productCover').innerHTML = renderCoverContent(product);
+  const coverBox = el('productCover');
+  coverBox.style.height = `${Number(product.coverHeight || 260)}px`;
+  coverBox.innerHTML = renderCoverContent(product);
   el('productTitle').textContent = product.title;
   el('productPagesBadge').textContent = product.pagesCount || 'Digital PDF';
   el('productDescription').textContent = product.description || product.shortSummary || '';

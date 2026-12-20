@@ -197,6 +197,34 @@
               <label class="field-label" for="prodCoverFile">Upload Cover Image (Optional)</label>
               <input type="file" id="prodCoverFile" accept="image/png,image/jpeg,image/webp" class="input-box" />
             </div>
+            <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:14px;">
+              <div style="font-size:12px;font-weight:700;color:#374151;margin-bottom:8px;">Cover Image Preview & Dimensions</div>
+              <div style="display:grid;grid-template-columns:1fr 1fr 1fr;gap:8px;margin-bottom:10px;">
+                <div>
+                  <label class="field-label" for="prodCoverHeight">Height: <span id="coverHeightVal">260</span>px</label>
+                  <input type="range" id="prodCoverHeight" min="150" max="420" step="10" value="260" style="width:100%;" />
+                </div>
+                <div>
+                  <label class="field-label" for="prodCoverFit">Fit Mode</label>
+                  <select id="prodCoverFit" class="input-box" style="padding:6px 8px;font-size:12.5px;">
+                    <option value="cover">Cover (Crop to fill)</option>
+                    <option value="contain">Contain (Full image)</option>
+                    <option value="fill">Stretch</option>
+                  </select>
+                </div>
+                <div>
+                  <label class="field-label" for="prodCoverPosition">Alignment</label>
+                  <select id="prodCoverPosition" class="input-box" style="padding:6px 8px;font-size:12.5px;">
+                    <option value="center">Center</option>
+                    <option value="top">Top</option>
+                    <option value="bottom">Bottom</option>
+                  </select>
+                </div>
+              </div>
+              <div id="coverPreviewBox" style="width:100%;height:260px;border:1px solid #e5e7eb;border-radius:10px;background:#ffffff;overflow:hidden;display:grid;place-items:center;">
+                <span style="font-size:12.5px;color:#9ca3af;">Upload or edit a product to preview cover image</span>
+              </div>
+            </div>
             <div style="display:flex;gap:8px;">
               <button type="button" class="open-btn" id="saveProductBtn">Save PDF Product</button>
               <button type="button" class="btn-sm btn-secondary" id="resetProductFormBtn">Clear Form</button>
