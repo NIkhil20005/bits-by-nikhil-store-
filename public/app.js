@@ -1,0 +1,429 @@
+let storeData = {
+  creatorName: 'nikhil suryawanshi',
+  creatorTagline: 'Digital PDF Store',
+  upiId: 'nikhil@upi',
+  qrImageUrl: '',
+  autoApprove: false,
+  products: [],
+};
+
+let activeProduct = null;
+let screenshotDataUrl = '';
+let lastOrderId = '';
+
+const el = (id) => document.getElementById(id);
+
+function showToast(message) {
+  const toast = el('toast');
+  toast.textContent = message;
+  toast.classList.remove('hidden');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => toast.classList.add('hidden'), 2600);
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function renderCoverContent(product) {
+  if (product.coverImageUrl) {
+    return `<img src="${escapeHtml(product.coverImageUrl)}" alt="${escapeHtml(product.title)}" />`;
+  }
+  const brand = escapeHtml(product.coverBrandText || product.title);
+  const badge = escapeHtml(product.coverBadge || 'PDF');
+  return `
+    <span class="pdf-chip">${badge}</span>
+    <div class="brand-wordmark">${brand}</div>
+  `;
+}
+
+function showCatalogView() {
+  el('catalogView').classList.remove('hidden');
+  el('productView').classList.add('hidden');
+  el('navCatalogBtn').classList.add('active');
+  const url = new URL(window.location.href);
+  url.searchParams.delete('product');
+  window.history.replaceState({}, '', url.toString());
+}
+
+function openProductPage(productId) {
+  const product = storeData.products.find((p) => p.id === productId) || storeData.products[0];
+  if (!product) return;
+  activeProduct = product;
+
+  el('catalogView').classList.add('hidden');
+  el('productView').classList.remove('hidden');
+  el('navCatalogBtn').classList.remove('active');
+
+  const url = new URL(window.location.href);
+  url.searchParams.set('product', product.id);
+  window.history.replaceState({}, '', url.toString());
+
+  const cur = product.currency || '₹';
+  el('productCover').innerHTML = renderCoverContent(product);
+  el('productTitle').textContent = product.title;
+  el('productPagesBadge').textContent = product.pagesCount || 'Digital PDF';
+  el('productDescription').textContent = product.description || product.shortSummary || '';
+
+  const hasDiscount = Number(product.originalPrice) > Number(product.price);
+  el('subOriginal').textContent = hasDiscount ? `${cur}${product.originalPrice}` : '';
+  el('subPrice').textContent = `${cur}${product.price}`;
+  el('totalPrice').textContent = `${cur}${product.price}`;
+  el('amountOriginal').textContent = hasDiscount ? `${cur}${product.originalPrice}` : '';
+  el('amountFinal').textContent = `${cur}${product.price}`;
+  el('checkoutError').classList.add('hidden');
+
+  // Render FAQs
+  const faqList = el('faqList');
+  faqList.innerHTML = '';
+  (product.faqs || []).forEach((item, idx) => {
+    const wrapper = document.createElement('div');
+    wrapper.className = 'faq-item';
+    const btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'faq-trigger';
+    btn.textContent = item.q;
+    const ans = document.createElement('div');
+    ans.className = 'faq-answer hidden';
+    ans.textContent = item.a;
+    btn.addEventListener('click', () => ans.classList.toggle('hidden'));
+    if (idx === 0) ans.classList.remove('hidden');
+    wrapper.appendChild(btn);
+    wrapper.appendChild(ans);
+    faqList.appendChild(wrapper);
+  });
+}
+
+function renderCatalog() {
+  const grid = el('catalogGrid');
+  grid.innerHTML = '';
+  storeData.products.forEach((product) => {
+    const cur = product.currency || '₹';
+    const hasDiscount = Number(product.originalPrice) > Number(product.price);
+    const card = document.createElement('div');
+    card.className = 'catalog-card';
+    card.innerHTML = `
+      <div>
+        <div class="catalog-thumb">${renderCoverContent(product)}</div>
+        <h2 class="catalog-title">${escapeHtml(product.title)}</h2>
+        <p class="catalog-summary">${escapeHtml(product.shortSummary || product.description)}</p>
+      </div>
+      <div class="catalog-footer">
+        <div class="price-inline">
+          ${hasDiscount ? `<span class="price-strike">${cur}${product.originalPrice}</span>` : ''}
+          <span class="price-now">${cur}${product.price}</span>
+        </div>
+        <button type="button" class="open-btn">Open Page →</button>
+      </div>
+    `;
+    card.addEventListener('click', () => openProductPage(product.id));
+    grid.appendChild(card);
+  });
+}
+
+function renderQrCode() {
+  const box = el('qrDisplayBox');
+  const upiId = storeData.upiId || 'seller@upi';
+  el('upiIdText').textContent = upiId;
+
+  if (storeData.qrImageUrl) {
+    box.innerHTML = `<img src="${escapeHtml(storeData.qrImageUrl)}" alt="Seller Payment QR Code" />`;
+    return;
+  }
+
+  // Fallback: dynamic scannable UPI QR image with inline SVG fallback if offline
+  const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+    storeData.creatorName || 'Seller'
+  )}&am=${encodeURIComponent(activeProduct.price)}&cu=INR&tn=${encodeURIComponent(activeProduct.title)}`;
+  const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
+
+  box.innerHTML = `
+    <img
+      src="${qrApiUrl}"
+      alt="UPI Payment QR"
+      onerror="this.outerHTML='<div style=\\'font-size:12px;color:#4b5563;padding:12px;\\'><strong>UPI ID:</strong><br/>${escapeHtml(
+        upiId
+      )}<br/><br/><span style=\\'font-size:11px;color:#6b7280;\\'>Upload your custom QR in Seller Admin</span></div>'"
+    />
+  `;
+}
+
+function openPaymentModal() {
+  const email = el('buyerEmail').value.trim();
+  const phone = el('buyerPhone').value.trim();
+  const errEl = el('checkoutError');
+
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    errEl.textContent = 'Please enter a valid email address.';
+    errEl.classList.remove('hidden');
+    el('buyerEmail').focus();
+    return;
+  }
+  if (!phone || phone.replace(/\D/g, '').length < 7) {
+    errEl.textContent = 'Please enter a valid phone number.';
+    errEl.classList.remove('hidden');
+    el('buyerPhone').focus();
+    return;
+  }
+  errEl.classList.add('hidden');
+
+  const cur = activeProduct.currency || '₹';
+  el('modalPayAmount').textContent = `${cur}${activeProduct.price}`;
+  el('modalProductName').textContent = `Pay for ${activeProduct.title}`;
+  renderQrCode();
+
+  // Reset modal state
+  screenshotDataUrl = '';
+  el('screenshotFile').value = '';
+  el('utrInput').value = '';
+  el('screenshotPreview').classList.add('hidden');
+  el('uploadPrompt').classList.remove('hidden');
+  el('modalError').classList.add('hidden');
+  el('paymentStepForm').classList.remove('hidden');
+  el('paymentStepSuccess').classList.add('hidden');
+  el('paymentModal').classList.remove('hidden');
+}
+
+function handleScreenshotFile(file) {
+  if (!file) return;
+  if (!file.type.startsWith('image/')) {
+    el('modalError').textContent = 'Please select an image file (PNG, JPG, or WEBP).';
+    el('modalError').classList.remove('hidden');
+    return;
+  }
+  if (file.size > 10 * 1024 * 1024) {
+    el('modalError').textContent = 'Screenshot must be smaller than 10MB.';
+    el('modalError').classList.remove('hidden');
+    return;
+  }
+
+  const reader = new FileReader();
+  reader.onload = (e) => {
+    screenshotDataUrl = e.target.result;
+    el('screenshotPreview').src = screenshotDataUrl;
+    el('screenshotPreview').classList.remove('hidden');
+    el('uploadPrompt').classList.add('hidden');
+    el('modalError').classList.add('hidden');
+  };
+  reader.readAsDataURL(file);
+}
+
+async function submitPaymentProof() {
+  const errEl = el('modalError');
+  if (!screenshotDataUrl) {
+    errEl.textContent = 'Please upload your payment screenshot before submitting.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+
+  const btn = el('submitPaymentBtn');
+  btn.disabled = true;
+  btn.style.opacity = '0.7';
+  errEl.classList.add('hidden');
+
+  try {
+    const res = await fetch('/api/orders', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      body: JSON.stringify({
+        productId: activeProduct.id,
+        email: el('buyerEmail').value.trim(),
+        phone: `${el('countryCode').value} ${el('buyerPhone').value.trim()}`,
+        utr: el('utrInput').value.trim(),
+        screenshotDataUrl,
+      }),
+    });
+    const data = await res.json();
+    if (!res.ok) throw new Error(data.error || 'Submission failed');
+
+    lastOrderId = data.order.id;
+    renderOrderStatusView(data.order, data.downloadUrl);
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  } finally {
+    btn.disabled = false;
+    btn.style.opacity = '1';
+  }
+}
+
+function renderOrderStatusView(order, downloadUrl) {
+  el('paymentStepForm').classList.add('hidden');
+  el('paymentStepSuccess').classList.remove('hidden');
+  el('createdOrderId').textContent = order.id;
+
+  const badge = el('createdOrderStatus');
+  const dlBtn = el('instantDownloadBtn');
+  badge.className = 'status-badge';
+
+  if (order.status === 'approved') {
+    badge.classList.add('status-approved');
+    badge.textContent = 'Approved — Ready to Download';
+    el('successIcon').textContent = '🎉';
+    el('successHeading').textContent = 'Payment Verified!';
+    el('successMessage').textContent = 'Your digital PDF is unlocked and ready to download.';
+    dlBtn.href = downloadUrl || `/api/download/${order.id}`;
+    dlBtn.classList.remove('hidden');
+  } else if (order.status === 'rejected') {
+    badge.classList.add('status-rejected');
+    badge.textContent = 'Payment Rejected';
+    el('successIcon').textContent = '⚠️';
+    el('successHeading').textContent = 'Verification Issue';
+    el('successMessage').textContent = 'The seller could not verify this screenshot. Please contact the seller or submit a clear screenshot.';
+    dlBtn.classList.add('hidden');
+  } else {
+    badge.classList.add('status-pending');
+    badge.textContent = 'Pending Verification';
+    el('successIcon').textContent = '⏳';
+    el('successHeading').textContent = 'Payment Screenshot Submitted!';
+    el('successMessage').textContent =
+      'Save your Order ID. Once the seller verifies your screenshot, click "Check Approval Status" or open "My Downloads" to download your PDF.';
+    dlBtn.classList.add('hidden');
+  }
+}
+
+async function refreshLastOrderStatus() {
+  if (!lastOrderId) return;
+  const res = await fetch(`/api/orders/lookup?query=${encodeURIComponent(lastOrderId)}`);
+  const data = await res.json();
+  if (data.orders && data.orders[0]) {
+    renderOrderStatusView(data.orders[0], data.orders[0].downloadUrl);
+    showToast(`Order status: ${data.orders[0].status.toUpperCase()}`);
+  }
+}
+
+async function searchOrders() {
+  const q = el('lookupInput').value.trim();
+  const container = el('lookupResults');
+  if (!q) {
+    container.innerHTML = '<div class="error-text">Enter an Order ID or Email address.</div>';
+    return;
+  }
+  container.innerHTML = '<div style="font-size:13px;color:#6b7280;">Searching...</div>';
+  const res = await fetch(`/api/orders/lookup?query=${encodeURIComponent(q)}`);
+  const data = await res.json();
+  if (!res.ok) {
+    container.innerHTML = `<div class="error-text">${escapeHtml(data.error)}</div>`;
+    return;
+  }
+  if (!data.orders.length) {
+    container.innerHTML = '<div style="font-size:13px;color:#6b7280;">No matching orders found.</div>';
+    return;
+  }
+
+  container.innerHTML = data.orders
+    .map((o) => {
+      const cls =
+        o.status === 'approved'
+          ? 'status-approved'
+          : o.status === 'rejected'
+          ? 'status-rejected'
+          : 'status-pending';
+      return `
+        <div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;">
+          <div style="display:flex;justify-content:space-between;align-items:center;gap:8px;margin-bottom:6px;">
+            <strong style="font-size:14px;">${escapeHtml(o.id)}</strong>
+            <span class="status-badge ${cls}">${escapeHtml(o.status)}</span>
+          </div>
+          <div style="font-size:13px;color:#374151;margin-bottom:8px;">${escapeHtml(o.productTitle)} (${escapeHtml(
+            o.currency
+          )}${o.amount})</div>
+          ${
+            o.downloadUrl
+              ? `<a href="${escapeHtml(
+                  o.downloadUrl
+                )}" class="open-btn" style="display:inline-block;text-decoration:none;">Download PDF ⬇</a>`
+              : `<span style="font-size:12px;color:#6b7280;">PDF unlocks once seller approves payment.</span>`
+          }
+        </div>
+      `;
+    })
+    .join('');
+}
+
+async function init() {
+  const res = await fetch('/api/store');
+  storeData = await res.json();
+
+  const name = storeData.creatorName || 'Creator';
+  el('creatorName').textContent = name;
+  el('creatorAvatar').textContent = name.charAt(0).toUpperCase();
+  el('storeHeading').textContent = `${name} — ${storeData.creatorTagline || 'Digital PDF Store'}`;
+
+  renderCatalog();
+
+  const params = new URLSearchParams(window.location.search);
+  const requestedProduct = params.get('product');
+  const viewMode = params.get('view');
+
+  if (viewMode === 'catalog') {
+    showCatalogView();
+  } else if (requestedProduct) {
+    openProductPage(requestedProduct);
+  } else if (storeData.products.length > 0) {
+    // Open the primary product page directly (matches SuperProfile preview)
+    openProductPage(storeData.products[0].id);
+  } else {
+    showCatalogView();
+  }
+}
+
+// Event bindings
+el('brandHomeBtn').addEventListener('click', showCatalogView);
+el('navCatalogBtn').addEventListener('click', showCatalogView);
+el('backToCatalogBtn').addEventListener('click', showCatalogView);
+
+el('getItNowBtn').addEventListener('click', openPaymentModal);
+el('closePaymentModal').addEventListener('click', () => el('paymentModal').classList.add('hidden'));
+
+el('copyLinkBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(window.location.href);
+    showToast('Product link copied!');
+  } catch {
+    showToast('Copy URL from your browser address bar.');
+  }
+});
+
+el('copyUpiBtn').addEventListener('click', async () => {
+  try {
+    await navigator.clipboard.writeText(storeData.upiId || '');
+    showToast('UPI ID copied!');
+  } catch {
+    showToast(`UPI ID: ${storeData.upiId}`);
+  }
+});
+
+const dropzone = el('screenshotDropzone');
+const fileInput = el('screenshotFile');
+dropzone.addEventListener('click', () => fileInput.click());
+fileInput.addEventListener('change', (e) => handleScreenshotFile(e.target.files[0]));
+dropzone.addEventListener('dragover', (e) => {
+  e.preventDefault();
+  dropzone.classList.add('dragover');
+});
+dropzone.addEventListener('dragleave', () => dropzone.classList.remove('dragover'));
+dropzone.addEventListener('drop', (e) => {
+  e.preventDefault();
+  dropzone.classList.remove('dragover');
+  handleScreenshotFile(e.dataTransfer.files[0]);
+});
+
+el('submitPaymentBtn').addEventListener('click', submitPaymentProof);
+el('refreshOrderStatusBtn').addEventListener('click', refreshLastOrderStatus);
+
+el('navLookupBtn').addEventListener('click', () => {
+  el('lookupModal').classList.remove('hidden');
+  el('lookupInput').focus();
+});
+el('closeLookupModal').addEventListener('click', () => el('lookupModal').classList.add('hidden'));
+el('lookupSearchBtn').addEventListener('click', searchOrders);
+el('lookupInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') searchOrders();
+});
+
+init();

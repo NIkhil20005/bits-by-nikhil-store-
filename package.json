@@ -1,0 +1,12 @@
+{
+  "name": "digital-pdf-store",
+  "version": "1.0.0",
+  "description": "Digital PDF product storefront with QR payment and payment screenshot verification",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Digital PDF Store</title>
+  <link rel="stylesheet" href="/styles.css" />
+</head>
+<body>
+  <header class="topbar">
+    <div class="creator-pill" id="brandHomeBtn" title="View all digital PDFs">
+      <div class="creator-avatar" id="creatorAvatar">N</div>
+      <span class="creator-name" id="creatorName">nikhil suryawanshi</span>
+    </div>
+    <div class="topbar-actions">
+      <button type="button" class="nav-pill" id="navCatalogBtn">All PDFs</button>
+      <button type="button" class="nav-pill" id="navLookupBtn">My Downloads</button>
+      <a href="/admin" class="nav-pill">Seller Admin</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- Storefront Catalog View (click any card to open product page) -->
+    <section id="catalogView" class="hidden">
+      <div class="catalog-header">
+        <div>
+          <h1 id="storeHeading">Digital PDF Store</h1>
+          <p id="storeSubheading">Click any digital product below to view details, scan QR, and download your PDF.</p>
+        </div>
+      </div>
+      <div class="catalog-grid" id="catalogGrid"></div>
+    </section>
+
+    <!-- Product Detail & Checkout View (SuperProfile-style) -->
+    <section id="productView">
+      <div style="margin-bottom: 12px;" id="backBar">
+        <button type="button" class="nav-pill" id="backToCatalogBtn">← All Digital Products</button>
+      </div>
+
+      <div class="product-shell">
+        <!-- Left Column: Product Cover, Title & About -->
+        <div class="product-left">
+          <div class="product-cover" id="productCover"></div>
+          <h1 class="product-title" id="productTitle">Loading product...</h1>
+          <div class="product-meta-row">
+            <span class="meta-badge" id="productPagesBadge">PDF Download</span>
+            <span class="meta-badge">Instant Digital Delivery</span>
+          </div>
+          <div class="about-label">ABOUT THE PAGE</div>
+          <p class="about-text" id="productDescription"></p>
+        </div>
+
+        <!-- Right Column: Checkout Card -->
+        <div class="checkout-column">
+          <div class="checkout-card">
+            <p class="checkout-note">Access to this purchase will be sent to this email</p>
+
+            <div class="field-group">
+              <label class="field-label" for="buyerEmail">Email Address</label>
+              <input
+                type="email"
+                id="buyerEmail"
+                class="input-box"
+                placeholder="you@example.com"
+                required
+              />
+            </div>
+
+            <div class="field-group">
+              <label class="field-label" for="buyerPhone">Phone number *</label>
+              <div class="phone-row">
+                <select id="countryCode" class="country-select" aria-label="Country code">
+                  <option value="+91">+91</option>
+                  <option value="+1">+1</option>
+                  <option value="+44">+44</option>
+                </select>
+                <input
+                  type="tel"
+                  id="buyerPhone"
+                  class="phone-input"
+                  placeholder="9876543210"
+                  required
+                />
+              </div>
+            </div>
+
+            <div class="summary-row">
+              <span>Sub Total</span>
+              <span>
+                <span class="price-strike" id="subOriginal"></span>
+                <strong id="subPrice"></strong>
+              </span>
+            </div>
+
+            <div class="summary-row total-row">
+              <span>Total</span>
+              <span id="totalPrice"></span>
+            </div>
+
+            <div class="amount-total-label">Amount total</div>
+            <div class="amount-total-value">
+              <span class="price-strike" id="amountOriginal"></span>
+              <span id="amountFinal"></span>
+            </div>
+
+            <div id="checkoutError" class="error-text hidden"></div>
+
+            <button type="button" class="primary-cta" id="getItNowBtn">
+              <span>Get it now</span>
+              <span>→</span>
+            </button>
+
+            <div class="faq-box">
+              <p class="faq-caption">Questions before you buy? Answers come from this page.</p>
+              <div id="faqList"></div>
+            </div>
+          </div>
+
+          <div class="invite-box">
+            <div class="invite-label">INVITE YOUR NETWORK</div>
+            <button type="button" class="copy-link-btn" id="copyLinkBtn">
+              <span>🔗</span>
+              <span>Copy link</span>
+            </button>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- QR Payment & Screenshot Submission Modal -->
+  <div class="modal-backdrop hidden" id="paymentModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title" id="paymentModalTitle">Scan QR & Submit Payment</h2>
+        <button type="button" class="close-btn" id="closePaymentModal">×</button>
+      </div>
+
+      <!-- Step 1: QR + Screenshot Upload -->
+      <div id="paymentStepForm">
+        <div class="qr-panel">
+          <div class="qr-amount" id="modalPayAmount">₹19</div>
+          <div class="qr-sub" id="modalProductName">Scan with any UPI app (GPay, PhonePe, Paytm)</div>
+          <div class="qr-image-wrap" id="qrDisplayBox"></div>
+          <button type="button" class="upi-pill" id="copyUpiBtn" title="Copy UPI ID">
+            <span>UPI:</span>
+            <span id="upiIdText">nikhil@upi</span>
+            <span>📋</span>
+          </button>
+        </div>
+
+        <div class="field-group">
+          <label class="field-label" for="utrInput">UTR / Transaction Reference ID (Optional)</label>
+          <input
+            type="text"
+            id="utrInput"
+            class="input-box"
+            placeholder="e.g. 412345678901"
+          />
+        </div>
+
+        <div class="field-group">
+          <label class="field-label">Upload Payment Screenshot *</label>
+          <div class="upload-zone" id="screenshotDropzone">
+            <input type="file" id="screenshotFile" accept="image/png,image/jpeg,image/webp" class="hidden" />
+            <div id="uploadPrompt">
+              <strong>Click to upload payment screenshot</strong>
+              <div style="font-size: 12px; color: #6b7280; margin-top: 4px;">PNG, JPG or WEBP (max 10MB)</div>
+            </div>
+            <img id="screenshotPreview" class="upload-preview hidden" alt="Payment screenshot preview" />
+          </div>
+        </div>
+
+        <div id="modalError" class="error-text hidden"></div>
+
+        <button type="button" class="primary-cta" id="submitPaymentBtn">
+          <span>Submit Payment Screenshot</span>
+          <span>→</span>
+        </button>
+      </div>
+
+      <!-- Step 2: Order Submitted / Download -->
+      <div id="paymentStepSuccess" class="hidden" style="text-align: center; padding: 10px 0;">
+        <div style="font-size: 40px; margin-bottom: 8px;" id="successIcon">✅</div>
+        <h3 style="font-size: 19px; margin-bottom: 6px;" id="successHeading">Payment Screenshot Submitted!</h3>
+        <p style="font-size: 13.5px; color: #4b5563; margin-bottom: 16px;" id="successMessage"></p>
+
+        <div style="background: #f9fafb; border: 1px solid #e5e7eb; border-radius: 12px; padding: 14px; margin-bottom: 16px;">
+          <div style="font-size: 12px; color: #6b7280;">Order ID</div>
+          <div style="font-size: 18px; font-weight: 800; letter-spacing: 0.04em; margin: 4px 0 8px;" id="createdOrderId"></div>
+          <span class="status-badge status-pending" id="createdOrderStatus">Pending Verification</span>
+        </div>
+
+        <a id="instantDownloadBtn" href="#" class="primary-cta hidden" style="text-decoration: none; margin-bottom: 10px;">
+          <span>Download Your PDF Now</span>
+          <span>⬇</span>
+        </a>
+
+        <button type="button" class="copy-link-btn" id="refreshOrderStatusBtn">
+          Check Approval Status
+        </button>
+      </div>
+    </div>
+  </div>
+
+  <!-- My Downloads / Order Lookup Modal -->
+  <div class="modal-backdrop hidden" id="lookupModal">
+    <div class="modal-card">
+      <div class="modal-header">
+        <h2 class="modal-title">My PDF Downloads</h2>
+        <button type="button" class="close-btn" id="closeLookupModal">×</button>
+      </div>
+      <p style="font-size: 13px; color: #4b5563; margin-bottom: 12px;">
+        Enter your <strong>Order ID</strong> (e.g. ORD-A1B2C3) or <strong>Email Address</strong> to check verification status and download your PDF.
+      </p>
+      <div style="display: flex; gap: 8px; margin-bottom: 14px;">
+        <input type="text" id="lookupInput" class="input-box" placeholder="Order ID or Email..." />
+        <button type="button" class="open-btn" id="lookupSearchBtn" style="white-space: nowrap;">Find</button>
+      </div>
+      <div id="lookupResults"></div>
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+
+  <script src="/app.js"></script>
+</body>
+</html>

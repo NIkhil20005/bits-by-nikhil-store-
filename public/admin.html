@@ -1,0 +1,228 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Seller Admin — Digital PDF Store</title>
+  <link rel="stylesheet" href="/styles.css" />
+  <style>
+    .admin-card {
+      background: #ffffff;
+      border-radius: 16px;
+      padding: 24px;
+      box-shadow: 0 20px 50px rgba(0, 0, 0, 0.45);
+      margin-bottom: 22px;
+    }
+    .admin-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(260px, 1fr));
+      gap: 16px;
+    }
+    .section-title {
+      font-size: 18px;
+      font-weight: 700;
+      margin-bottom: 14px;
+      color: #111827;
+    }
+    .order-card {
+      border: 1px solid #e5e7eb;
+      border-radius: 12px;
+      padding: 16px;
+      margin-bottom: 12px;
+      display: grid;
+      grid-template-columns: 110px 1fr auto;
+      gap: 16px;
+      align-items: center;
+    }
+    .order-shot {
+      width: 110px;
+      height: 110px;
+      object-fit: cover;
+      border-radius: 8px;
+      border: 1px solid #d1d5db;
+      cursor: pointer;
+    }
+    .btn-sm {
+      border: none;
+      border-radius: 8px;
+      padding: 8px 12px;
+      font-size: 12.5px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+    .btn-approve {
+      background: #065f46;
+      color: #fff;
+    }
+    .btn-reject {
+      background: #991b1b;
+      color: #fff;
+    }
+    .btn-secondary {
+      background: #f3f4f6;
+      color: #111827;
+      border: 1px solid #d1d5db;
+    }
+    @media (max-width: 680px) {
+      .order-card {
+        grid-template-columns: 1fr;
+      }
+    }
+  </style>
+</head>
+<body>
+  <header class="topbar">
+    <a href="/" class="creator-pill">
+      <div class="creator-avatar">⚙</div>
+      <span class="creator-name">Seller Admin Dashboard</span>
+    </a>
+    <div class="topbar-actions">
+      <a href="/?view=catalog" class="nav-pill">View Storefront</a>
+      <a href="/" class="nav-pill">View Product Page</a>
+    </div>
+  </header>
+
+  <main class="container">
+    <!-- PIN Lock Screen -->
+    <section id="pinGate" class="admin-card" style="max-width: 420px; margin: 40px auto;">
+      <h1 class="section-title">Unlock Seller Admin</h1>
+      <p style="font-size: 13px; color: #4b5563; margin-bottom: 14px;">
+        Enter your Seller PIN to upload your Payment QR, manage PDFs, and verify payment screenshots. (Default PIN: <strong>1234</strong>)
+      </p>
+      <div class="field-group">
+        <label class="field-label" for="pinInput">Admin PIN</label>
+        <input type="password" id="pinInput" class="input-box" placeholder="1234" />
+      </div>
+      <div id="pinError" class="error-text hidden"></div>
+      <button type="button" class="primary-cta" id="unlockBtn">
+        <span>Unlock Dashboard</span>
+        <span>→</span>
+      </button>
+    </section>
+
+    <!-- Admin Dashboard -->
+    <section id="adminDashboard" class="hidden">
+      <!-- Orders & Screenshots -->
+      <div class="admin-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+          <h2 class="section-title" style="margin-bottom:0;">Orders & Payment Screenshots</h2>
+          <button type="button" class="btn-sm btn-secondary" id="refreshAdminBtn">↻ Refresh</button>
+        </div>
+        <div id="ordersList"></div>
+      </div>
+
+      <!-- QR Code & Store Settings -->
+      <div class="admin-card">
+        <h2 class="section-title">Payment QR & Store Settings</h2>
+        <div class="admin-grid">
+          <div>
+            <div class="field-group">
+              <label class="field-label" for="setCreatorName">Creator Name</label>
+              <input type="text" id="setCreatorName" class="input-box" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="setTagline">Store Tagline</label>
+              <input type="text" id="setTagline" class="input-box" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="setUpiId">Your UPI ID (GPay / PhonePe / Paytm)</label>
+              <input type="text" id="setUpiId" class="input-box" placeholder="yourname@okaxis" />
+            </div>
+            <div class="field-group">
+              <label style="display:flex;align-items:center;gap:8px;font-size:13.5px;cursor:pointer;">
+                <input type="checkbox" id="setAutoApprove" />
+                <span>Auto-approve PDF download immediately after screenshot upload</span>
+              </label>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="setNewPin">Change Admin PIN (optional)</label>
+              <input type="password" id="setNewPin" class="input-box" placeholder="Leave blank to keep current PIN" />
+            </div>
+          </div>
+
+          <div>
+            <label class="field-label">Upload Your Payment QR Code Image</label>
+            <div class="upload-zone" id="qrDropzone">
+              <input type="file" id="qrFileInput" accept="image/png,image/jpeg,image/webp,image/svg+xml" class="hidden" />
+              <div id="qrUploadText">Click to upload GPay / PhonePe / Paytm QR image</div>
+              <img id="qrAdminPreview" class="upload-preview hidden" alt="Current QR" />
+            </div>
+            <div style="display:flex;gap:8px;flex-wrap:wrap;">
+              <button type="button" class="btn-sm btn-secondary" id="clearQrBtn">Use Dynamic UPI QR Instead</button>
+              <button type="button" class="open-btn" id="saveSettingsBtn">Save Settings</button>
+            </div>
+          </div>
+        </div>
+      </div>
+
+      <!-- Add / Manage PDF Products -->
+      <div class="admin-card">
+        <h2 class="section-title">Add / Update Digital PDF Product</h2>
+        <div class="admin-grid">
+          <div>
+            <input type="hidden" id="prodId" />
+            <div class="field-group">
+              <label class="field-label" for="prodTitle">Product Title *</label>
+              <input type="text" id="prodTitle" class="input-box" placeholder="e.g. Capgemini Direct Apply Guide (PDF)" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="prodSummary">Short Summary</label>
+              <input type="text" id="prodSummary" class="input-box" placeholder="One-line summary for product card" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="prodDesc">About the Page (Full Description)</label>
+              <textarea id="prodDesc" class="input-box" rows="4" placeholder="What's inside this PDF..."></textarea>
+            </div>
+          </div>
+          <div>
+            <div style="display:grid;grid-template-columns:1fr 1fr;gap:10px;">
+              <div class="field-group">
+                <label class="field-label" for="prodOriginalPrice">Original Price (₹)</label>
+                <input type="number" id="prodOriginalPrice" class="input-box" value="99" />
+              </div>
+              <div class="field-group">
+                <label class="field-label" for="prodPrice">Selling Price (₹)</label>
+                <input type="number" id="prodPrice" class="input-box" value="19" />
+              </div>
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="prodPages">Badge / Pages Label</label>
+              <input type="text" id="prodPages" class="input-box" placeholder="e.g. 14 Pages • PDF" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="prodPdfFile">Upload PDF File (.pdf)</label>
+              <input type="file" id="prodPdfFile" accept="application/pdf" class="input-box" />
+            </div>
+            <div class="field-group">
+              <label class="field-label" for="prodCoverFile">Upload Cover Image (Optional)</label>
+              <input type="file" id="prodCoverFile" accept="image/png,image/jpeg,image/webp" class="input-box" />
+            </div>
+            <div style="display:flex;gap:8px;">
+              <button type="button" class="open-btn" id="saveProductBtn">Save PDF Product</button>
+              <button type="button" class="btn-sm btn-secondary" id="resetProductFormBtn">Clear Form</button>
+            </div>
+          </div>
+        </div>
+
+        <hr style="border:none;border-top:1px solid #e5e7eb;margin:20px 0;" />
+        <h3 style="font-size:15px;font-weight:700;margin-bottom:10px;">Your Digital PDFs</h3>
+        <div id="adminProductsList"></div>
+      </div>
+    </section>
+  </main>
+
+  <!-- Screenshot Lightbox Modal -->
+  <div class="modal-backdrop hidden" id="shotModal">
+    <div class="modal-card" style="max-width: 560px; text-align: center;">
+      <div class="modal-header">
+        <h3 class="modal-title">Payment Screenshot</h3>
+        <button type="button" class="close-btn" id="closeShotModal">×</button>
+      </div>
+      <img id="shotModalImg" src="" alt="Full payment screenshot" style="max-width:100%;max-height:70vh;border-radius:10px;" />
+    </div>
+  </div>
+
+  <div id="toast" class="toast hidden"></div>
+  <script src="/admin.js"></script>
+</body>
+</html>

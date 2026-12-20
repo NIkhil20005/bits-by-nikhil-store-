@@ -1,0 +1,28 @@
+[
+  {
+    "id": "ORD-9ABF82",
+    "productId": "capgemini-direct-apply-link",
+    "productTitle": "capgemini direct apply link",
+    "amount": 5,
+    "currency": "₹",
+    "email": "nikhilsuryawanshi95039@gmail.com",
+    "phone": "+91 8830008646",
+    "utr": "",
+    "screenshotUrl": "/uploads/screenshots/pay-1797760686515-c4e54d73.jpg",
+    "status": "approved",
+    "createdAt": "2026-12-20T09:58:06.517Z"
+  },
+  {
+    "id": "ORD-FAF2B0",
+    "productId": "capgemini-direct-apply-link",
+    "productTitle": "capgemini direct apply link",
+    "amount": 5,
+    "currency": "₹",
+    "email": "nikhik@gmail.com",
+    "phone": "+91 7575575757575",
+    "utr": "",
+    "screenshotUrl": "/uploads/screenshots/pay-1797760557306-27b887f7.png",
+    "status": "approved",
+    "createdAt": "2026-12-20T09:55:57.311Z"
+  }
+]

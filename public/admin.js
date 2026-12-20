@@ -1,0 +1,323 @@
+let adminPin = sessionStorage.getItem('adminPin') || '';
+let qrDataUrl = '';
+let clearQrFlag = false;
+let adminProducts = [];
+
+const el = (id) => document.getElementById(id);
+
+function showToast(msg) {
+  const t = el('toast');
+  t.textContent = msg;
+  t.classList.remove('hidden');
+  clearTimeout(showToast._timer);
+  showToast._timer = setTimeout(() => t.classList.add('hidden'), 2600);
+}
+
+function escapeHtml(str) {
+  return String(str || '')
+    .replace(/&/g, '&amp;')
+    .replace(/</g, '&lt;')
+    .replace(/>/g, '&gt;')
+    .replace(/"/g, '&quot;');
+}
+
+function readFileAsDataUrl(file) {
+  return new Promise((resolve, reject) => {
+    const reader = new FileReader();
+    reader.onload = (e) => resolve(e.target.result);
+    reader.onerror = reject;
+    reader.readAsDataURL(file);
+  });
+}
+
+async function apiFetch(url, options = {}) {
+  const headers = {
+    'Content-Type': 'application/json',
+    'x-admin-pin': adminPin,
+    ...(options.headers || {}),
+  };
+  const res = await fetch(url, { ...options, headers });
+  const data = await res.json();
+  if (!res.ok) throw new Error(data.error || 'Request failed');
+  return data;
+}
+
+async function loadDashboard() {
+  const data = await apiFetch('/api/admin/data');
+  el('pinGate').classList.add('hidden');
+  el('adminDashboard').classList.remove('hidden');
+
+  // Populate settings
+  const cfg = data.config || {};
+  el('setCreatorName').value = cfg.creatorName || '';
+  el('setTagline').value = cfg.creatorTagline || '';
+  el('setUpiId').value = cfg.upiId || '';
+  el('setAutoApprove').checked = Boolean(cfg.autoApprove);
+  el('setNewPin').value = '';
+  qrDataUrl = '';
+  clearQrFlag = false;
+
+  if (cfg.qrImageUrl) {
+    el('qrAdminPreview').src = cfg.qrImageUrl;
+    el('qrAdminPreview').classList.remove('hidden');
+    el('qrUploadText').textContent = 'Click to replace uploaded QR image';
+  } else {
+    el('qrAdminPreview').classList.add('hidden');
+    el('qrUploadText').textContent = 'Click to upload GPay / PhonePe / Paytm QR image';
+  }
+
+  renderOrders(data.orders || []);
+  adminProducts = data.products || [];
+  renderProducts(adminProducts);
+}
+
+function renderOrders(orders) {
+  const list = el('ordersList');
+  if (!orders.length) {
+    list.innerHTML = '<p style="font-size:13.5px;color:#6b7280;">No orders yet. Orders and payment screenshots will appear here.</p>';
+    return;
+  }
+
+  list.innerHTML = orders
+    .map((o) => {
+      const cls =
+        o.status === 'approved'
+          ? 'status-approved'
+          : o.status === 'rejected'
+          ? 'status-rejected'
+          : 'status-pending';
+      return `
+        <div class="order-card">
+          <img
+            src="${escapeHtml(o.screenshotUrl)}"
+            alt="Payment screenshot"
+            class="order-shot"
+            onclick="openShot('${escapeHtml(o.screenshotUrl)}')"
+            title="Click to zoom screenshot"
+          />
+          <div>
+            <div style="display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:4px;">
+              <strong>${escapeHtml(o.id)}</strong>
+              <span class="status-badge ${cls}">${escapeHtml(o.status)}</span>
+              <span style="font-size:12px;color:#6b7280;">${new Date(o.createdAt).toLocaleString()}</span>
+            </div>
+            <div style="font-size:13.5px;font-weight:600;color:#111827;">
+              ${escapeHtml(o.productTitle)} — ${escapeHtml(o.currency)}${o.amount}
+            </div>
+            <div style="font-size:12.5px;color:#4b5563;margin-top:3px;">
+              Email: <strong>${escapeHtml(o.email)}</strong> | Phone: <strong>${escapeHtml(o.phone)}</strong>
+              ${o.utr ? `| UTR: <strong>${escapeHtml(o.utr)}</strong>` : ''}
+            </div>
+          </div>
+          <div style="display:flex;gap:8px;flex-wrap:wrap;">
+            <button type="button" class="btn-sm btn-approve" onclick="setOrderStatus('${escapeHtml(o.id)}', 'approved')">
+              Approve PDF
+            </button>
+            <button type="button" class="btn-sm btn-reject" onclick="setOrderStatus('${escapeHtml(o.id)}', 'rejected')">
+              Reject
+            </button>
+          </div>
+        </div>
+      `;
+    })
+    .join('');
+}
+
+function renderProducts(products) {
+  const container = el('adminProductsList');
+  if (!products.length) {
+    container.innerHTML = '<p style="font-size:13px;color:#6b7280;">No products yet.</p>';
+    return;
+  }
+  container.innerHTML = products
+    .map(
+      (p) => `
+      <div style="border:1px solid #e5e7eb;border-radius:10px;padding:12px;margin-bottom:10px;display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;">
+        <div>
+          <strong style="font-size:14.5px;">${escapeHtml(p.title)}</strong>
+          <div style="font-size:12.5px;color:#4b5563;">
+            Price: ${escapeHtml(p.currency || '₹')}${p.price} (MRP ${escapeHtml(p.currency || '₹')}${p.originalPrice}) • PDF: ${escapeHtml(p.pdfFileName)}
+          </div>
+        </div>
+        <div style="display:flex;gap:8px;">
+          <a href="/?product=${encodeURIComponent(p.id)}" target="_blank" class="btn-sm btn-secondary" style="text-decoration:none;">Open Page</a>
+          <button type="button" class="btn-sm btn-secondary" onclick="editProduct('${escapeHtml(p.id)}')">Edit</button>
+          <button type="button" class="btn-sm btn-reject" onclick="deleteProduct('${escapeHtml(p.id)}')">Delete</button>
+        </div>
+      </div>
+    `
+    )
+    .join('');
+}
+
+window.openShot = (url) => {
+  el('shotModalImg').src = url;
+  el('shotModal').classList.remove('hidden');
+};
+
+window.setOrderStatus = async (orderId, status) => {
+  try {
+    await apiFetch(`/api/admin/orders/${encodeURIComponent(orderId)}/status`, {
+      method: 'POST',
+      body: JSON.stringify({ status }),
+    });
+    showToast(`Order ${orderId} marked as ${status}`);
+    await loadDashboard();
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+window.editProduct = (id) => {
+  const p = adminProducts.find((item) => item.id === id);
+  if (!p) return;
+  el('prodId').value = p.id;
+  el('prodTitle').value = p.title || '';
+  el('prodSummary').value = p.shortSummary || '';
+  el('prodDesc').value = p.description || '';
+  el('prodOriginalPrice').value = p.originalPrice ?? 99;
+  el('prodPrice').value = p.price ?? 19;
+  el('prodPages').value = p.pagesCount || '';
+  el('prodTitle').focus();
+  showToast('Loaded product into form');
+};
+
+window.deleteProduct = async (id) => {
+  if (!confirm('Delete this digital product?')) return;
+  try {
+    await apiFetch(`/api/admin/products/${encodeURIComponent(id)}`, { method: 'DELETE' });
+    showToast('Product deleted');
+    await loadDashboard();
+  } catch (err) {
+    showToast(err.message);
+  }
+};
+
+async function unlockAdmin() {
+  const pin = el('pinInput').value.trim();
+  const errEl = el('pinError');
+  if (!pin) {
+    errEl.textContent = 'Enter your PIN.';
+    errEl.classList.remove('hidden');
+    return;
+  }
+  adminPin = pin;
+  try {
+    await loadDashboard();
+    sessionStorage.setItem('adminPin', adminPin);
+    errEl.classList.add('hidden');
+  } catch (err) {
+    errEl.textContent = err.message;
+    errEl.classList.remove('hidden');
+  }
+}
+
+el('unlockBtn').addEventListener('click', unlockAdmin);
+el('pinInput').addEventListener('keydown', (e) => {
+  if (e.key === 'Enter') unlockAdmin();
+});
+
+el('refreshAdminBtn').addEventListener('click', loadDashboard);
+el('closeShotModal').addEventListener('click', () => el('shotModal').classList.add('hidden'));
+
+el('qrDropzone').addEventListener('click', () => el('qrFileInput').click());
+el('qrFileInput').addEventListener('change', async (e) => {
+  const file = e.target.files[0];
+  if (!file) return;
+  qrDataUrl = await readFileAsDataUrl(file);
+  clearQrFlag = false;
+  el('qrAdminPreview').src = qrDataUrl;
+  el('qrAdminPreview').classList.remove('hidden');
+});
+
+el('clearQrBtn').addEventListener('click', () => {
+  qrDataUrl = '';
+  clearQrFlag = true;
+  el('qrAdminPreview').classList.add('hidden');
+  el('qrUploadText').textContent = 'Dynamic UPI QR selected (click Save Settings)';
+});
+
+el('saveSettingsBtn').addEventListener('click', async () => {
+  try {
+    const newPin = el('setNewPin').value.trim();
+    await apiFetch('/api/admin/settings', {
+      method: 'POST',
+      body: JSON.stringify({
+        creatorName: el('setCreatorName').value.trim(),
+        creatorTagline: el('setTagline').value.trim(),
+        upiId: el('setUpiId').value.trim(),
+        autoApprove: el('setAutoApprove').checked,
+        newPin: newPin || undefined,
+        qrDataUrl: qrDataUrl || undefined,
+        clearQr: clearQrFlag,
+      }),
+    });
+    if (newPin) {
+      adminPin = newPin;
+      sessionStorage.setItem('adminPin', adminPin);
+    }
+    showToast('Settings & QR saved!');
+    await loadDashboard();
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+el('saveProductBtn').addEventListener('click', async () => {
+  const title = el('prodTitle').value.trim();
+  if (!title) {
+    showToast('Product title is required');
+    return;
+  }
+  try {
+    const pdfFile = el('prodPdfFile').files[0];
+    const coverFile = el('prodCoverFile').files[0];
+    const pdfDataUrl = pdfFile ? await readFileAsDataUrl(pdfFile) : undefined;
+    const coverDataUrl = coverFile ? await readFileAsDataUrl(coverFile) : undefined;
+
+    await apiFetch('/api/admin/products', {
+      method: 'POST',
+      body: JSON.stringify({
+        id: el('prodId').value.trim() || undefined,
+        title,
+        shortSummary: el('prodSummary').value.trim(),
+        description: el('prodDesc').value.trim(),
+        originalPrice: Number(el('prodOriginalPrice').value || 0),
+        price: Number(el('prodPrice').value || 0),
+        pagesCount: el('prodPages').value.trim() || 'Digital PDF',
+        pdfDataUrl,
+        coverDataUrl,
+      }),
+    });
+
+    el('prodId').value = '';
+    el('prodTitle').value = '';
+    el('prodSummary').value = '';
+    el('prodDesc').value = '';
+    el('prodPdfFile').value = '';
+    el('prodCoverFile').value = '';
+    showToast('PDF product saved!');
+    await loadDashboard();
+  } catch (err) {
+    showToast(err.message);
+  }
+});
+
+el('resetProductFormBtn').addEventListener('click', () => {
+  el('prodId').value = '';
+  el('prodTitle').value = '';
+  el('prodSummary').value = '';
+  el('prodDesc').value = '';
+  el('prodOriginalPrice').value = 99;
+  el('prodPrice').value = 19;
+  el('prodPages').value = '';
+  el('prodPdfFile').value = '';
+  el('prodCoverFile').value = '';
+});
+
+if (adminPin) {
+  loadDashboard().catch(() => {
+    adminPin = '';
+    sessionStorage.removeItem('adminPin');
+  });
+}
