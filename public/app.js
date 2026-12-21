@@ -153,11 +153,9 @@ function renderQrCode() {
   if (upiId) {
     el('upiIdText').textContent = upiId;
     copyUpiBtn.classList.remove('hidden');
-  } else if (storeData.qrImageUrl) {
-    copyUpiBtn.classList.add('hidden');
   } else {
-    el('upiIdText').textContent = 'seller@upi';
-    copyUpiBtn.classList.remove('hidden');
+    el('upiIdText').textContent = '';
+    copyUpiBtn.classList.add('hidden');
   }
 
   if (storeData.qrImageUrl) {
