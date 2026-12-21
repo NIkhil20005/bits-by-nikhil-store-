@@ -6,8 +6,12 @@ const STORAGE_DIR = process.env.STORAGE_DIR || ROOT_DIR;
 const LOCAL_DATA_DIR = path.join(STORAGE_DIR, 'data');
 const LOCAL_UPLOADS_DIR = path.join(STORAGE_DIR, 'uploads');
 
-const SUPABASE_URL = (process.env.SUPABASE_URL || '').replace(/\/+$/, '');
-const SUPABASE_KEY = process.env.SUPABASE_SERVICE_ROLE_KEY || '';
+const RAW_SUPABASE_URL = (process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+const SUPABASE_URL =
+  RAW_SUPABASE_URL && !/^https?:\/\//i.test(RAW_SUPABASE_URL)
+    ? `https://${RAW_SUPABASE_URL}`
+    : RAW_SUPABASE_URL;
+const SUPABASE_KEY = (process.env.SUPABASE_SERVICE_ROLE_KEY || '').trim();
 const BUCKET = process.env.SUPABASE_BUCKET || 'store-assets';
 const USE_SUPABASE = Boolean(SUPABASE_URL && SUPABASE_KEY);
 
@@ -103,7 +107,8 @@ async function ensureBucket() {
       }
     }
   } catch (err) {
-    console.warn('Supabase bucket check warning:', err.message);
+    const detail = err.cause ? ` (${err.cause.code || err.cause.message || err.cause})` : '';
+    console.warn('Supabase bucket check warning:', err.message + detail);
   }
 }
 
@@ -179,7 +184,8 @@ async function initStorage() {
       }
     }
   } catch (err) {
-    console.error('Supabase init/seed error (did you run supabase_setup.sql?):', err.message);
+    const detail = err.cause ? ` (${err.cause.code || err.cause.message || err.cause})` : '';
+    console.error('Supabase init/seed error (did you run supabase_setup.sql?):', err.message + detail);
   }
 }
 
