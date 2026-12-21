@@ -31,7 +31,7 @@ function escapeHtml(str) {
 
 function renderCoverContent(product) {
   if (product.coverImageUrl) {
-    const fit = escapeHtml(product.coverFit || 'cover');
+    const fit = escapeHtml(product.coverFit || 'contain');
     const pos = escapeHtml(product.coverPosition || 'center');
     return `<img src="${escapeHtml(product.coverImageUrl)}" alt="${escapeHtml(product.title)}" style="width:100%;height:100%;object-fit:${fit};object-position:${pos};" />`;
   }
@@ -71,7 +71,17 @@ function openProductPage(productId) {
   coverBox.innerHTML = renderCoverContent(product);
   el('productTitle').textContent = product.title;
   el('productPagesBadge').textContent = product.pagesCount || 'Digital PDF';
-  el('productDescription').textContent = product.description || product.shortSummary || '';
+  const desc = (product.description || product.shortSummary || '').trim();
+  const aboutLabel = document.querySelector('.about-label');
+  if (desc) {
+    el('productDescription').textContent = desc;
+    el('productDescription').classList.remove('hidden');
+    if (aboutLabel) aboutLabel.classList.remove('hidden');
+  } else {
+    el('productDescription').textContent = '';
+    el('productDescription').classList.add('hidden');
+    if (aboutLabel) aboutLabel.classList.add('hidden');
+  }
 
   const isFree = Boolean(product.isFree) || Number(product.price) <= 0;
   const hasDiscount = Number(product.originalPrice) > Number(product.price);
@@ -137,16 +147,27 @@ function renderCatalog() {
 
 function renderQrCode() {
   const box = el('qrDisplayBox');
-  const upiId = storeData.upiId || 'seller@upi';
-  el('upiIdText').textContent = upiId;
+  const upiId = (storeData.upiId || '').trim();
+  const copyUpiBtn = el('copyUpiBtn');
+
+  if (upiId) {
+    el('upiIdText').textContent = upiId;
+    copyUpiBtn.classList.remove('hidden');
+  } else if (storeData.qrImageUrl) {
+    copyUpiBtn.classList.add('hidden');
+  } else {
+    el('upiIdText').textContent = 'seller@upi';
+    copyUpiBtn.classList.remove('hidden');
+  }
 
   if (storeData.qrImageUrl) {
     box.innerHTML = `<img src="${escapeHtml(storeData.qrImageUrl)}" alt="Seller Payment QR Code" />`;
     return;
   }
 
+  const effectiveUpi = upiId || 'seller@upi';
   // Fallback: dynamic scannable UPI QR image with inline SVG fallback if offline
-  const upiUri = `upi://pay?pa=${encodeURIComponent(upiId)}&pn=${encodeURIComponent(
+  const upiUri = `upi://pay?pa=${encodeURIComponent(effectiveUpi)}&pn=${encodeURIComponent(
     storeData.creatorName || 'Seller'
   )}&am=${encodeURIComponent(activeProduct.price)}&cu=INR&tn=${encodeURIComponent(activeProduct.title)}`;
   const qrApiUrl = `https://api.qrserver.com/v1/create-qr-code/?size=200x200&data=${encodeURIComponent(upiUri)}`;
@@ -156,7 +177,7 @@ function renderQrCode() {
       src="${qrApiUrl}"
       alt="UPI Payment QR"
       onerror="this.outerHTML='<div style=\\'font-size:12px;color:#4b5563;padding:12px;\\'><strong>UPI ID:</strong><br/>${escapeHtml(
-        upiId
+        effectiveUpi
       )}<br/><br/><span style=\\'font-size:11px;color:#6b7280;\\'>Upload your custom QR in Seller Admin</span></div>'"
     />
   `;
