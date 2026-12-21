@@ -188,7 +188,7 @@ body {
 .catalog-thumb img {
   width: 100%;
   height: 100%;
-  object-fit: cover;
+  object-fit: contain;
 }
 
 .brand-wordmark {
@@ -764,5 +764,40 @@ body {
 
   .product-title {
     font-size: 22px;
+  }
+}
+
+@media (max-width: 640px) {
+  .container {
+    padding: 0 12px;
+  }
+
+  .topbar {
+    padding: 14px 12px 12px;
+  }
+
+  .product-shell {
+    padding: 16px;
+    gap: 20px;
+  }
+
+  .product-cover {
+    height: auto !important;
+    min-height: 160px;
+    max-height: 360px;
+    margin-bottom: 16px;
+  }
+
+  .product-cover img {
+    width: 100% !important;
+    height: auto !important;
+    max-height: 360px;
+    object-fit: contain !important;
+    display: block;
+  }
+
+  .product-cover .brand-wordmark {
+    font-size: 28px;
+    padding: 24px 12px;
   }
 }
