@@ -348,7 +348,14 @@ function renderOrderStatusView(order, downloadUrl) {
 
   const badge = el('createdOrderStatus');
   const dlBtn = el('instantDownloadBtn');
+  const refreshBtn = el('refreshOrderStatusBtn');
   badge.className = 'status-badge';
+
+  if (order.isFree) {
+    refreshBtn.classList.add('hidden');
+  } else {
+    refreshBtn.classList.remove('hidden');
+  }
 
   if (order.status === 'approved') {
     badge.classList.add('status-approved');

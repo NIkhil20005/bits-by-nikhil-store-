@@ -165,37 +165,46 @@ const server = http.createServer(async (req, res) => {
       }
 
       const isFreeProduct = Boolean(product.isFree) || Number(product.price) <= 0;
-      if (!isFreeProduct && !screenshotDataUrl) {
+      if (isFreeProduct) {
+        return sendJson(res, 200, {
+          order: {
+            id: 'FREE',
+            productId: product.id,
+            productTitle: product.title,
+            status: 'approved',
+            isFree: true,
+          },
+          downloadUrl: `/api/free-download/${encodeURIComponent(product.id)}`,
+        });
+      }
+
+      if (!screenshotDataUrl) {
         return sendJson(res, 400, { error: 'Please upload your payment screenshot.' });
       }
 
-      let screenshotUrl = '';
-      if (!isFreeProduct && screenshotDataUrl) {
-        const saved = await saveDataUrlToStorage(
-          screenshotDataUrl,
-          'screenshots',
-          'pay',
-          ['.png', '.jpg', '.webp']
-        );
-        screenshotUrl = saved.publicUrl;
-      }
+      const saved = await saveDataUrlToStorage(
+        screenshotDataUrl,
+        'screenshots',
+        'pay',
+        ['.png', '.jpg', '.webp']
+      );
 
       const config = await storage.getConfig();
       const orderId = 'ORD-' + crypto.randomBytes(3).toString('hex').toUpperCase();
-      const status = isFreeProduct || config.autoApprove ? 'approved' : 'pending';
+      const status = config.autoApprove ? 'approved' : 'pending';
 
       const newOrder = {
         id: orderId,
         productId: product.id,
         productTitle: product.title,
-        amount: isFreeProduct ? 0 : product.price,
+        amount: product.price,
         currency: product.currency || '₹',
-        isFree: isFreeProduct,
+        isFree: false,
         name: String(name).trim(),
         email: String(email).trim(),
         phone: String(phone || '').trim(),
         utr: String(utr || '').trim(),
-        screenshotUrl,
+        screenshotUrl: saved.publicUrl,
         status,
         createdAt: new Date().toISOString(),
       };
@@ -228,6 +237,28 @@ const server = http.createServer(async (req, res) => {
           downloadUrl: o.status === 'approved' ? `/api/download/${o.id}` : null,
         }));
       return sendJson(res, 200, { orders: matches });
+    }
+
+    // Public API: Direct download for Free PDF products (no order stored)
+    if (req.method === 'GET' && pathname.startsWith('/api/free-download/')) {
+      const productId = pathname.replace('/api/free-download/', '').trim();
+      const product = await storage.getProduct(productId);
+      if (!product || !product.pdfFileName) {
+        return sendJson(res, 404, { error: 'PDF file not found for this product.' });
+      }
+      if (!product.isFree && Number(product.price) > 0) {
+        return sendJson(res, 403, { error: 'This product requires payment.' });
+      }
+      const fileObj = await storage.readUploadedFile(`pdfs/${path.basename(product.pdfFileName)}`);
+      if (!fileObj) {
+        return sendJson(res, 404, { error: 'PDF file not found in storage.' });
+      }
+      res.writeHead(200, {
+        'Content-Type': 'application/pdf',
+        'Content-Disposition': `attachment; filename="${path.basename(product.pdfFileName)}"`,
+        'Content-Length': fileObj.buffer.length,
+      });
+      return res.end(fileObj.buffer);
     }
 
     // Public API: Download PDF for approved order
