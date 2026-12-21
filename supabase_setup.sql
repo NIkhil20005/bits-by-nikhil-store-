@@ -21,3 +21,6 @@ create table if not exists orders (
 insert into storage.buckets (id, name, public)
 values ('store-assets', 'store-assets', false)
 on conflict (id) do nothing;
+
+grant usage on schema public to service_role;
+grant all on table public.store_config, public.products, public.orders to service_role;

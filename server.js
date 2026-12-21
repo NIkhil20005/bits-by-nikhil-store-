@@ -76,6 +76,9 @@ async function saveDataUrlToStorage(dataUrl, folder, prefix, allowedExts) {
 
   const safeName = `${prefix}-${Date.now()}-${crypto.randomBytes(4).toString('hex')}${ext}`;
   const buffer = Buffer.from(base64Data, 'base64');
+  if (folder === 'screenshots' && buffer.length > 2 * 1024 * 1024) {
+    throw new Error('Payment screenshot must be 2MB or smaller.');
+  }
   const publicUrl = await storage.saveUploadedBuffer(buffer, folder, safeName, mime);
   return { filename: safeName, publicUrl };
 }

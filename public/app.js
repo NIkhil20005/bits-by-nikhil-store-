@@ -246,8 +246,8 @@ function handleScreenshotFile(file) {
     el('modalError').classList.remove('hidden');
     return;
   }
-  if (file.size > 10 * 1024 * 1024) {
-    el('modalError').textContent = 'Screenshot must be smaller than 10MB.';
+  if (file.size > 2 * 1024 * 1024) {
+    el('modalError').textContent = 'Screenshot must be smaller than 2MB.';
     el('modalError').classList.remove('hidden');
     return;
   }
