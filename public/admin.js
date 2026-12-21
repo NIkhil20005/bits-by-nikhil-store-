@@ -67,9 +67,84 @@ async function loadDashboard() {
     el('qrUploadText').textContent = 'Click to upload GPay / PhonePe / Paytm QR image';
   }
 
+  renderAnalytics(data.analytics || {}, data.orders || []);
   renderOrders(data.orders || []);
   adminProducts = data.products || [];
   renderProducts(adminProducts);
+}
+
+function renderAnalytics(analytics, orders) {
+  const summaryEl = el('analyticsSummary');
+  const breakdownEl = el('analyticsBreakdown');
+  if (!summaryEl || !breakdownEl) return;
+
+  const pageViews = analytics.pageViews || 0;
+  const productViews = analytics.productViews || 0;
+  const qrOpens = analytics.qrOpens || 0;
+  const totalOrders = orders.length;
+  const approvedOrders = orders.filter((o) => o.status === 'approved');
+  const revenue = approvedOrders.reduce((sum, o) => sum + Number(o.amount || 0), 0);
+  const convRate = productViews > 0 ? ((totalOrders / productViews) * 100).toFixed(1) : '0.0';
+
+  const cardStyle =
+    'background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;padding:14px;';
+  summaryEl.innerHTML = `
+    <div style="${cardStyle}">
+      <div style="font-size:12px;color:#6b7280;">Total Page Views</div>
+      <div style="font-size:24px;font-weight:800;color:#111827;">${pageViews}</div>
+    </div>
+    <div style="${cardStyle}">
+      <div style="font-size:12px;color:#6b7280;">Product Views</div>
+      <div style="font-size:24px;font-weight:800;color:#111827;">${productViews}</div>
+    </div>
+    <div style="${cardStyle}">
+      <div style="font-size:12px;color:#6b7280;">QR / Checkout Opens</div>
+      <div style="font-size:24px;font-weight:800;color:#111827;">${qrOpens}</div>
+    </div>
+    <div style="${cardStyle}">
+      <div style="font-size:12px;color:#6b7280;">Orders (${convRate}% conv.)</div>
+      <div style="font-size:24px;font-weight:800;color:#065f46;">${totalOrders} <span style="font-size:14px;font-weight:600;">(₹${revenue})</span></div>
+    </div>
+  `;
+
+  const prodEntries = Object.entries(analytics.byProduct || {});
+  const prodHtml = prodEntries.length
+    ? prodEntries
+        .map(
+          ([, info]) => `
+        <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-weight:600;color:#111827;">${escapeHtml(info.title)}</span>
+          <span style="color:#4b5563;">${info.views || 0} views • ${info.qrOpens || 0} QR opens</span>
+        </div>`
+        )
+        .join('')
+    : '<div style="font-size:13px;color:#6b7280;">No product views recorded yet.</div>';
+
+  const dayEntries = Object.entries(analytics.byDay || {})
+    .sort((a, b) => b[0].localeCompare(a[0]))
+    .slice(0, 7);
+  const dayHtml = dayEntries.length
+    ? dayEntries
+        .map(
+          ([day, d]) => `
+        <div style="display:flex;justify-content:space-between;font-size:13px;padding:6px 0;border-bottom:1px solid #f3f4f6;">
+          <span style="font-weight:600;color:#111827;">${escapeHtml(day)}</span>
+          <span style="color:#4b5563;">${d.views || 0} views • ${d.qrOpens || 0} QR opens</span>
+        </div>`
+        )
+        .join('')
+    : '<div style="font-size:13px;color:#6b7280;">No daily traffic recorded yet.</div>';
+
+  breakdownEl.innerHTML = `
+    <div style="${cardStyle}">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:#111827;">By Product</div>
+      ${prodHtml}
+    </div>
+    <div style="${cardStyle}">
+      <div style="font-size:13px;font-weight:700;margin-bottom:8px;color:#111827;">Last 7 Days</div>
+      ${dayHtml}
+    </div>
+  `;
 }
 
 function renderOrders(orders) {
@@ -266,6 +341,17 @@ el('pinInput').addEventListener('keydown', (e) => {
 });
 
 el('refreshAdminBtn').addEventListener('click', loadDashboard);
+el('refreshAnalyticsBtn')?.addEventListener('click', loadDashboard);
+el('resetAnalyticsBtn')?.addEventListener('click', async () => {
+  if (!confirm('Reset all traffic counters to zero?')) return;
+  try {
+    await apiFetch('/api/admin/analytics/reset', { method: 'POST', body: '{}' });
+    showToast('Traffic counters reset');
+    await loadDashboard();
+  } catch (err) {
+    showToast(err.message);
+  }
+});
 el('closeShotModal').addEventListener('click', () => el('shotModal').classList.add('hidden'));
 
 el('qrDropzone').addEventListener('click', () => el('qrFileInput').click());

@@ -121,6 +121,21 @@ const server = http.createServer(async (req, res) => {
   const pathname = decodeURIComponent(parsedUrl.pathname);
 
   try {
+    // Public API: Track page/product/checkout views
+    if (req.method === 'POST' && pathname === '/api/track') {
+      const body = await parseJsonBody(req);
+      const allowed = ['page_view', 'product_view', 'qr_open', 'free_download'];
+      if (!allowed.includes(body.event)) {
+        return sendJson(res, 400, { error: 'Invalid event' });
+      }
+      await storage.trackEvent(
+        body.event,
+        String(body.productId || ''),
+        String(body.productTitle || '')
+      );
+      return sendJson(res, 200, { ok: true });
+    }
+
     // Public API: Storefront data
     if (req.method === 'GET' && pathname === '/api/store') {
       const config = await storage.getConfig();
@@ -248,8 +263,22 @@ const server = http.createServer(async (req, res) => {
       if (!checkAdminPin(req, config)) {
         return sendJson(res, 401, { error: 'Invalid admin PIN.' });
       }
-      const [products, orders] = await Promise.all([storage.getProducts(), storage.getOrders()]);
-      return sendJson(res, 200, { config, products, orders });
+      const [products, orders, analytics] = await Promise.all([
+        storage.getProducts(),
+        storage.getOrders(),
+        storage.getAnalytics(),
+      ]);
+      return sendJson(res, 200, { config, products, orders, analytics });
+    }
+
+    // Admin API: Reset analytics
+    if (req.method === 'POST' && pathname === '/api/admin/analytics/reset') {
+      const config = await storage.getConfig();
+      if (!checkAdminPin(req, config)) {
+        return sendJson(res, 401, { error: 'Invalid admin PIN.' });
+      }
+      const analytics = await storage.resetAnalytics();
+      return sendJson(res, 200, { analytics });
     }
 
     // Admin API: Update Settings & QR Code

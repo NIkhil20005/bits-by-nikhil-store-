@@ -102,6 +102,19 @@
 
     <!-- Admin Dashboard -->
     <section id="adminDashboard" class="hidden">
+      <!-- Traffic & Conversion Analytics -->
+      <div class="admin-card">
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
+          <h2 class="section-title" style="margin-bottom:0;">Traffic & Conversion Analytics</h2>
+          <div style="display:flex;gap:8px;">
+            <button type="button" class="btn-sm btn-secondary" id="refreshAnalyticsBtn">↻ Refresh</button>
+            <button type="button" class="btn-sm btn-secondary" id="resetAnalyticsBtn">Reset Counters</button>
+          </div>
+        </div>
+        <div id="analyticsSummary" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin-bottom:16px;"></div>
+        <div id="analyticsBreakdown" class="admin-grid"></div>
+      </div>
+
       <!-- Orders & Screenshots -->
       <div class="admin-card">
         <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:14px;flex-wrap:wrap;">
@@ -258,6 +271,6 @@
   </div>
 
   <div id="toast" class="toast hidden"></div>
-  <script src="/admin.js?v=4"></script>
+  <script src="/admin.js?v=5"></script>
 </body>
 </html>

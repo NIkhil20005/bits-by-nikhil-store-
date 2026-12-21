@@ -13,6 +13,23 @@ let lastOrderId = '';
 
 const el = (id) => document.getElementById(id);
 
+function trackEvent(event, product = null) {
+  try {
+    fetch('/api/track', {
+      method: 'POST',
+      headers: { 'Content-Type': 'application/json' },
+      keepalive: true,
+      body: JSON.stringify({
+        event,
+        productId: product?.id || '',
+        productTitle: product?.title || '',
+      }),
+    }).catch(() => {});
+  } catch {
+    // ignore analytics errors
+  }
+}
+
 function showToast(message) {
   const toast = el('toast');
   toast.textContent = message;
@@ -64,6 +81,7 @@ function openProductPage(productId) {
   const url = new URL(window.location.href);
   url.searchParams.set('product', product.id);
   window.history.replaceState({}, '', url.toString());
+  trackEvent('product_view', product);
 
   const cur = product.currency || '₹';
   const coverBox = el('productCover');
@@ -219,6 +237,7 @@ async function openPaymentModal() {
       if (!res.ok) throw new Error(data.error || 'Could not start free download');
 
       lastOrderId = data.order.id;
+      trackEvent('free_download', activeProduct);
       el('paymentModalTitle').textContent = 'Your Free PDF is Ready';
       renderOrderStatusView(data.order, data.downloadUrl);
       el('paymentModal').classList.remove('hidden');
@@ -241,6 +260,7 @@ async function openPaymentModal() {
   }
 
   el('paymentModalTitle').textContent = 'Scan QR & Submit Payment';
+  trackEvent('qr_open', activeProduct);
   const cur = activeProduct.currency || '₹';
   el('modalPayAmount').textContent = `${cur}${activeProduct.price}`;
   el('modalProductName').textContent = `Pay for ${activeProduct.title}`;
@@ -418,6 +438,7 @@ async function searchOrders() {
 async function init() {
   const res = await fetch('/api/store');
   storeData = await res.json();
+  trackEvent('page_view');
 
   const name = storeData.creatorName || 'Creator';
   el('creatorName').textContent = name;

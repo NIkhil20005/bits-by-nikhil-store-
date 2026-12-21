@@ -330,6 +330,93 @@ async function readUploadedFile(relPath) {
   return await sbDownload(cleanRel);
 }
 
+function emptyAnalytics() {
+  return {
+    pageViews: 0,
+    productViews: 0,
+    qrOpens: 0,
+    freeDownloads: 0,
+    byProduct: {},
+    byDay: {},
+    updatedAt: new Date().toISOString(),
+  };
+}
+
+async function getAnalytics() {
+  if (!USE_SUPABASE) {
+    return readLocalJson(path.join(LOCAL_DATA_DIR, 'analytics.json'), emptyAnalytics());
+  }
+  try {
+    const rows = await sbRest('store_config?id=eq.analytics&select=data');
+    return rows && rows[0] && rows[0].data ? rows[0].data : emptyAnalytics();
+  } catch {
+    return emptyAnalytics();
+  }
+}
+
+async function saveAnalytics(analytics) {
+  analytics.updatedAt = new Date().toISOString();
+  if (!USE_SUPABASE) {
+    writeLocalJson(path.join(LOCAL_DATA_DIR, 'analytics.json'), analytics);
+    return analytics;
+  }
+  await sbRest('store_config', {
+    method: 'POST',
+    headers: { Prefer: 'resolution=merge-duplicates' },
+    body: JSON.stringify({ id: 'analytics', data: analytics }),
+  });
+  return analytics;
+}
+
+async function trackEvent(event, productId = '', productTitle = '') {
+  const data = await getAnalytics();
+  const today = new Date().toISOString().slice(0, 10);
+  if (!data.byDay) data.byDay = {};
+  if (!data.byDay[today]) data.byDay[today] = { views: 0, qrOpens: 0 };
+  if (!data.byProduct) data.byProduct = {};
+
+  if (event === 'page_view') {
+    data.pageViews = (data.pageViews || 0) + 1;
+    data.byDay[today].views = (data.byDay[today].views || 0) + 1;
+  } else if (event === 'product_view') {
+    data.productViews = (data.productViews || 0) + 1;
+    if (productId) {
+      if (!data.byProduct[productId]) {
+        data.byProduct[productId] = { title: productTitle || productId, views: 0, qrOpens: 0 };
+      }
+      if (productTitle) data.byProduct[productId].title = productTitle;
+      data.byProduct[productId].views = (data.byProduct[productId].views || 0) + 1;
+    }
+  } else if (event === 'qr_open' || event === 'free_download') {
+    if (event === 'qr_open') {
+      data.qrOpens = (data.qrOpens || 0) + 1;
+      data.byDay[today].qrOpens = (data.byDay[today].qrOpens || 0) + 1;
+    } else {
+      data.freeDownloads = (data.freeDownloads || 0) + 1;
+    }
+    if (productId) {
+      if (!data.byProduct[productId]) {
+        data.byProduct[productId] = { title: productTitle || productId, views: 0, qrOpens: 0 };
+      }
+      data.byProduct[productId].qrOpens = (data.byProduct[productId].qrOpens || 0) + 1;
+    }
+  }
+
+  // Keep only last 30 days in byDay
+  const days = Object.keys(data.byDay).sort();
+  if (days.length > 30) {
+    for (const oldDay of days.slice(0, days.length - 30)) {
+      delete data.byDay[oldDay];
+    }
+  }
+
+  return saveAnalytics(data);
+}
+
+async function resetAnalytics() {
+  return saveAnalytics(emptyAnalytics());
+}
+
 module.exports = {
   USE_SUPABASE,
   initStorage,
@@ -345,4 +432,7 @@ module.exports = {
   updateOrderStatus,
   saveUploadedBuffer,
   readUploadedFile,
+  getAnalytics,
+  trackEvent,
+  resetAnalytics,
 };
