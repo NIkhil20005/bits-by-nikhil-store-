@@ -545,28 +545,9 @@ el('lookupInput').addEventListener('keydown', (e) => {
 
 function startRollingSaleTimer() {
   const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
-  const STORAGE_KEY = 'sale_cycle_end_ms';
-
-  function getOrResetEndTime() {
-    let end = Number(localStorage.getItem(STORAGE_KEY) || 0);
-    const now = Date.now();
-    if (!end || end <= now || end - now > EIGHT_HOURS_MS) {
-      end = now + EIGHT_HOURS_MS;
-      localStorage.setItem(STORAGE_KEY, String(end));
-    }
-    return end;
-  }
 
   function tick() {
-    const now = Date.now();
-    let end = getOrResetEndTime();
-    let remaining = end - now;
-    if (remaining <= 0) {
-      end = now + EIGHT_HOURS_MS;
-      localStorage.setItem(STORAGE_KEY, String(end));
-      remaining = EIGHT_HOURS_MS;
-    }
-
+    const remaining = EIGHT_HOURS_MS - (Date.now() % EIGHT_HOURS_MS);
     const totalSec = Math.min(8 * 3600, Math.max(0, Math.ceil(remaining / 1000)));
     const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
     const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
