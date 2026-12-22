@@ -4,9 +4,13 @@
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Digital PDF Store</title>
-  <link rel="stylesheet" href="/styles.css?v=2" />
+  <link rel="stylesheet" href="/styles.css?v=3" />
 </head>
 <body>
+  <div class="sale-ribbon" id="saleRibbon">
+    <span>⚡ <strong>LIMITED FLASH SALE</strong> — Price goes back up in</span>
+    <span class="sale-timer-pill" id="globalSaleTimer">08:00:00</span>
+  </div>
   <header class="topbar">
     <div class="creator-pill" id="brandHomeBtn" title="View all digital PDFs">
       <div class="creator-avatar" id="creatorAvatar">N</div>
@@ -45,6 +49,7 @@
           <div class="product-meta-row">
             <span class="meta-badge" id="productPagesBadge">PDF Download</span>
             <span class="meta-badge">Instant Digital Delivery</span>
+            <span class="meta-badge fomo-viewer-badge" id="liveViewersBadge">🔥 14 people viewing now</span>
           </div>
           <div class="about-label">ABOUT THE PAGE</div>
           <p class="about-text" id="productDescription"></p>
@@ -94,6 +99,12 @@
             <div class="amount-total-value">
               <span class="price-strike" id="amountOriginal"></span>
               <span id="amountFinal"></span>
+              <span class="save-pill hidden" id="saveBadge"></span>
+            </div>
+
+            <div class="checkout-urgency" id="checkoutUrgency">
+              <span>⏳ Offer ends in <strong id="checkoutSaleTimer">08:00:00</strong></span>
+              <span class="urgency-tag">Selling fast</span>
             </div>
 
             <div id="checkoutError" class="error-text hidden"></div>
@@ -102,6 +113,11 @@
               <span>Get it now</span>
               <span>→</span>
             </button>
+
+            <div class="trust-row">
+              <span>🔒 Instant PDF Access</span>
+              <span>✅ Verified Content</span>
+            </div>
 
             <div class="faq-box">
               <p class="faq-caption">Questions before you buy? Answers come from this page.</p>
@@ -216,6 +232,6 @@
 
   <div id="toast" class="toast hidden"></div>
 
-  <script src="/app.js?v=9"></script>
+  <script src="/app.js?v=10"></script>
 </body>
 </html>

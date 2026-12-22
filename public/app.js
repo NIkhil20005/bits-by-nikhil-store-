@@ -109,6 +109,20 @@ function openProductPage(productId) {
   el('totalPrice').textContent = priceLabel;
   el('amountOriginal').textContent = hasDiscount ? `${cur}${product.originalPrice}` : '';
   el('amountFinal').textContent = priceLabel;
+
+  const saveBadge = el('saveBadge');
+  const checkoutUrgency = el('checkoutUrgency');
+  if (!isFree && hasDiscount && Number(product.originalPrice) > 0) {
+    const pct = Math.round(((Number(product.originalPrice) - Number(product.price)) / Number(product.originalPrice)) * 100);
+    saveBadge.textContent = `SAVE ${pct}%`;
+    saveBadge.classList.remove('hidden');
+  } else {
+    saveBadge.classList.add('hidden');
+  }
+  if (checkoutUrgency) {
+    checkoutUrgency.classList.toggle('hidden', isFree);
+  }
+
   el('getItNowBtn').innerHTML = isFree
     ? '<span>Download Free PDF</span><span>⬇</span>'
     : '<span>Get it now</span><span>→</span>';
@@ -142,6 +156,10 @@ function renderCatalog() {
     const cur = product.currency || '₹';
     const isFree = Boolean(product.isFree) || Number(product.price) <= 0;
     const hasDiscount = Number(product.originalPrice) > Number(product.price);
+    const pct =
+      !isFree && hasDiscount && Number(product.originalPrice) > 0
+        ? Math.round(((Number(product.originalPrice) - Number(product.price)) / Number(product.originalPrice)) * 100)
+        : 0;
     const card = document.createElement('div');
     card.className = 'catalog-card';
     card.innerHTML = `
@@ -154,6 +172,7 @@ function renderCatalog() {
         <div class="price-inline">
           ${hasDiscount ? `<span class="price-strike">${cur}${product.originalPrice}</span>` : ''}
           <span class="price-now" style="${isFree ? 'color:#065f46;' : ''}">${isFree ? 'FREE' : `${cur}${product.price}`}</span>
+          ${pct > 0 ? `<span class="save-pill">${pct}% OFF</span>` : ''}
         </div>
         <button type="button" class="open-btn">${isFree ? 'Download Free →' : 'Open Page →'}</button>
       </div>
@@ -524,4 +543,57 @@ el('lookupInput').addEventListener('keydown', (e) => {
   if (e.key === 'Enter') searchOrders();
 });
 
+function startRollingSaleTimer() {
+  const EIGHT_HOURS_MS = 8 * 60 * 60 * 1000;
+  const STORAGE_KEY = 'sale_cycle_end_ms';
+
+  function getOrResetEndTime() {
+    let end = Number(localStorage.getItem(STORAGE_KEY) || 0);
+    const now = Date.now();
+    if (!end || end <= now || end - now > EIGHT_HOURS_MS) {
+      end = now + EIGHT_HOURS_MS;
+      localStorage.setItem(STORAGE_KEY, String(end));
+    }
+    return end;
+  }
+
+  function tick() {
+    const now = Date.now();
+    let end = getOrResetEndTime();
+    let remaining = end - now;
+    if (remaining <= 0) {
+      end = now + EIGHT_HOURS_MS;
+      localStorage.setItem(STORAGE_KEY, String(end));
+      remaining = EIGHT_HOURS_MS;
+    }
+
+    const totalSec = Math.floor(remaining / 1000);
+    const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
+    const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
+    const secs = String(totalSec % 60).padStart(2, '0');
+    const formatted = `${hrs}:${mins}:${secs}`;
+
+    const globalEl = el('globalSaleTimer');
+    const checkoutEl = el('checkoutSaleTimer');
+    if (globalEl) globalEl.textContent = formatted;
+    if (checkoutEl) checkoutEl.textContent = formatted;
+  }
+
+  tick();
+  setInterval(tick, 1000);
+
+  // Subtle live viewer count update
+  const viewerEl = el('liveViewersBadge');
+  if (viewerEl) {
+    let count = 12 + Math.floor(Math.random() * 8);
+    viewerEl.textContent = `🔥 ${count} people viewing now`;
+    setInterval(() => {
+      const delta = Math.random() > 0.5 ? 1 : -1;
+      count = Math.min(24, Math.max(9, count + delta));
+      viewerEl.textContent = `🔥 ${count} people viewing now`;
+    }, 12000);
+  }
+}
+
+startRollingSaleTimer();
 init();
