@@ -567,7 +567,7 @@ function startRollingSaleTimer() {
       remaining = EIGHT_HOURS_MS;
     }
 
-    const totalSec = Math.floor(remaining / 1000);
+    const totalSec = Math.min(8 * 3600, Math.max(0, Math.ceil(remaining / 1000)));
     const hrs = String(Math.floor(totalSec / 3600)).padStart(2, '0');
     const mins = String(Math.floor((totalSec % 3600) / 60)).padStart(2, '0');
     const secs = String(totalSec % 60).padStart(2, '0');
