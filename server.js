@@ -121,6 +121,11 @@ const server = http.createServer(async (req, res) => {
   const pathname = decodeURIComponent(parsedUrl.pathname);
 
   try {
+    // Lightweight health check for keep-alive pings (does not hit Supabase)
+    if (req.method === 'GET' && pathname === '/health') {
+      return sendJson(res, 200, { ok: true });
+    }
+
     // Public API: Track page/product/checkout views
     if (req.method === 'POST' && pathname === '/api/track') {
       const body = await parseJsonBody(req);
